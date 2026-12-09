@@ -1,0 +1,26 @@
+{
+  "name": "AI Agent - Cecep v1.0",
+  "short_name": "AI Cecep",
+  "description": "Kantor virtual 3D interaktif dengan 8 staf AI, integrasi multi-provider AI, dan otomatisasi webhook.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#073b9b",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
