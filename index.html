@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>Ai Agent -Cecep v1.0 — Bekerja cerdas, berkreasi tanpa batas</title>
   <meta name="description" content="Ai Agent - Cecep v1.0: Kantor virtual 3D interaktif dengan 8 staf AI, integrasi multi-provider AI, dan otomatisasi webhook." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23073b9b'/%3E%3Cstop offset='100%25' stop-color='%230f172a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='30' y='8' width='4' height='7' rx='2' fill='%2338bdf8'/%3E%3Ccircle cx='32' cy='8' r='3.5' fill='%23fbbf24'/%3E%3Crect x='13' y='17' width='38' height='32' rx='10' fill='%230f172a' stroke='%2338bdf8' stroke-width='3'/%3E%3Ccircle cx='24' cy='31' r='4' fill='%2338bdf8'/%3E%3Ccircle cx='40' cy='31' r='4' fill='%2338bdf8'/%3E%3Crect x='23' y='39' width='18' height='4' rx='2' fill='%23fbbf24'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='42' fill='%230f172a'/%3E%3Crect x='84' y='20' width='12' height='22' rx='6' fill='%2338bdf8'/%3E%3Ccircle cx='90' cy='22' r='10' fill='%23fbbf24'/%3E%3Crect x='34' y='46' width='112' height='92' rx='28' fill='%230b2256' stroke='%2338bdf8' stroke-width='8'/%3E%3Ccircle cx='68' cy='86' r='12' fill='%2338bdf8'/%3E%3Ccircle cx='112' cy='86' r='12' fill='%2338bdf8'/%3E%3Crect x='64' y='110' width='52' height='11' rx='5.5' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <meta name="theme-color" content="#073b9b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="AI Agent Cecep" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="AI Agent" />
+  <meta name="apple-mobile-web-app-title" content="AI Agent" />
   <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -257,7 +259,42 @@
       .cecep-profile-copy { display: none; }
       .cecep-chevron { width: 10px; height: 10px; }
     }
-  </style>
+
+    /* PATCH 1: Anti-tumpuk panel atas dan posisi drawer */
+    #inlineBoardPopover,
+    #topWorkflowBanner,
+    #staffFocusCard {
+      transition: opacity .2s ease, transform .2s ease;
+      will-change: opacity, transform;
+    }
+    #chatBubbleDrawer {
+      bottom: max(0.5rem, env(safe-area-inset-bottom));
+      max-height: 60vh;
+      z-index: 45;
+    }
+    @media (min-width: 641px) {
+      #chatBubbleDrawer {
+        bottom: 1.5rem;
+        max-height: 65vh;
+      }
+    }
+    #inlineBoardPopover { z-index: 42; }
+    #topWorkflowBanner { z-index: 41; }
+    #staffFocusCard { z-index: 40; }
+    #quickSheet { z-index: 38; }
+    #infoDrawer { z-index: 35; }
+    #staffActiveStrip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 800;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+</style>
 </head>
 <body class="h-screen w-screen flex items-center justify-center bg-slate-950 select-none">
 
@@ -297,13 +334,14 @@
           <div class="cecep-meta-chip cecep-online"><span id="hdrStatusDot" class="cecep-status-dot pulse-soft"></span><span id="hdrStatusText">Online</span></div>
           <div class="cecep-meta-chip cecep-time"><i data-lucide="clock-3"></i><span id="hdrClock">08:39 WIB</span></div>
           <div class="cecep-meta-chip cecep-date"><i data-lucide="calendar-days"></i><span id="hdrDate">Rab, 9 Des 2026</span></div>
-          <button type="button" id="profileCBtn" class="cecep-profile" aria-label="Profil Cecep, Manager">
-            <div id="hdrAvatarBox" class="cecep-avatar">C</div>
-            <div class="cecep-profile-copy"><strong id="hdrProfileName">Cecep</strong><span id="hdrProfileRole">Manager Utama</span></div>
-            <i data-lucide="chevron-down" class="cecep-chevron"></i>
-          </button>
           <input type="file" id="profilePhotoFileInput" accept="image/*" class="hidden" />
         </div>
+
+        <!-- Placeholder foto profil (klik = pilih & simpan foto) -->
+        <button type="button" id="hdrProfileBtn" class="cecep-profile" aria-label="Ganti foto profil" title="Ketuk untuk simpan foto profil">
+          <span id="hdrAvatarTop" class="cecep-avatar">C</span>
+          <i data-lucide="camera" class="cecep-chevron"></i>
+        </button>
       </div>
     </header>
 
@@ -331,24 +369,12 @@
       </div>
     </div>
 
-    <!-- Modal Profil, Penyedia API, Papan Layar & Ukuran 3D -->
-    <div id="profileModal" class="ui-chrome hidden fixed inset-0 z-[75] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
-      <section class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-sky-300/40 bg-slate-900 text-white shadow-2xl">
-        <div class="px-4 py-3 bg-gradient-to-r from-[#1a73e8] to-sky-700 flex items-center justify-between gap-3">
-          <div>
-            <h2 id="profileModalTitle" class="font-extrabold text-base">Profil, Penyedia AI &amp; Kontrol Tampilan</h2>
-            <p class="text-[11px] text-sky-100">Atur penyedia API, foto profil, ukuran papan layar dinding &amp; placeholder komputer</p>
-          </div>
-          <button type="button" id="closeProfileModalBtn" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center" aria-label="Tutup">
-            <i data-lucide="x"></i>
-          </button>
-        </div>
-
-        <div class="p-4 space-y-4 text-xs">
+    <div id="profileForm" class="hidden">
+<div class="space-y-2 text-xs">
           <!-- Pengaturan Penyedia AI -->
-          <div class="p-3.5 rounded-xl bg-slate-950/90 border border-[#1a73e8]/60 space-y-2.5">
+          <div class="p-2 rounded-xl bg-slate-950/90 border border-[#1a73e8]/60 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-extrabold text-sky-300 text-xs">Penyedia AI Utama (Disimpan di Browser)</span>
+              <span class="font-extrabold text-sky-300 text-xs">Penyedia AI</span>
               <span class="text-[10px] text-emerald-300 font-semibold">localStorage Aman</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -369,7 +395,7 @@
               </div>
             </div>
             <div>
-              <label for="aiGlobalApiKeyInput" class="block text-slate-300 font-semibold mb-1">Tempel API Key (Tidak disimpan di file HTML)</label>
+              <label for="aiGlobalApiKeyInput" class="block text-slate-300 font-semibold mb-1">API Key</label>
               <div class="flex gap-1.5">
                 <input type="password" id="aiGlobalApiKeyInput" autocomplete="off" placeholder="Tempel API Key penyedia pilihan Anda..." class="flex-1 min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white focus:outline-none focus:border-sky-400" />
                 <button type="button" id="toggleGlobalApiVisBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold shrink-0">Lihat</button>
@@ -380,7 +406,7 @@
           </div>
 
           <!-- Edit Tulisan & Ukuran Papan Layar Dinding 3D -->
-          <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700 space-y-2.5">
+          <div class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 space-y-2">
             <div class="flex items-center justify-between">
               <span class="font-bold text-sky-300">Papan Layar Dinding Ruangan Cecep</span>
               <span id="boardScaleLabel" class="text-[11px] font-extrabold text-amber-300">Ukuran: 100%</span>
@@ -400,9 +426,9 @@
           </div>
 
           <!-- Ukuran Placeholder Belakang Komputer (Hitam & Putih Minimalis) -->
-          <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700 space-y-2">
+          <div class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-bold text-sky-300">Ukuran Placeholder Belakang Komputer (Hitam-Putih)</span>
+              <span class="font-bold text-sky-300">Label Belakang Komputer</span>
               <span id="deskBadgeScaleLabel" class="text-[11px] font-extrabold text-amber-300">Ukuran: 100%</span>
             </div>
             <div class="flex items-center gap-2">
@@ -413,11 +439,11 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center gap-2">
               <div id="modalAvatarPreview" class="w-12 h-12 rounded-full bg-amber-400 text-slate-950 font-black text-lg flex items-center justify-center overflow-hidden border-2 border-white shrink-0">C</div>
               <div class="min-w-0 flex-1">
-                <div class="font-bold text-white">Foto Profil Kanan</div>
+                <div class="font-bold text-white">Foto Pemilik</div>
                 <div class="flex flex-wrap gap-1.5 mt-1.5">
                   <button type="button" id="btnPickProfilePhoto" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px]">Ganti Foto</button>
                   <button type="button" id="btnResetProfilePhoto" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-[11px]">Reset</button>
@@ -425,7 +451,7 @@
               </div>
             </div>
 
-            <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center gap-3">
+            <div class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center gap-2">
               <div id="modalLogoPreview" class="w-12 h-12 rounded-xl bg-slate-950 border border-sky-400/70 flex items-center justify-center overflow-hidden shrink-0">🤖</div>
               <div class="min-w-0 flex-1">
                 <div class="font-bold text-white">Logo AI Kiri</div>
@@ -437,7 +463,7 @@
             </div>
           </div>
 
-          <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center justify-between gap-3">
+          <div class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center justify-between gap-2">
             <div>
               <div class="font-bold text-sm text-white">Saklar ON / OFF Koneksi Semua Agen</div>
               <div class="text-[11px] text-slate-400">Matikan saat tidak digunakan agar tidak ada pemanggilan API/Webhook keluar.</div>
@@ -445,7 +471,7 @@
             <button type="button" id="masterPowerToggleBtn" class="px-4 py-2 rounded-full font-extrabold text-xs bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">ON</button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <label for="workplaceNameInput" class="block text-slate-300 font-semibold mb-1">Nama Workplace (Header)</label>
               <input type="text" id="workplaceNameInput" value="AI AGENT -CECEP" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
@@ -456,7 +482,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <label for="profileNameInput" class="block text-slate-300 font-semibold mb-1">Nama Profil</label>
               <input type="text" id="profileNameInput" value="Cecep" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
@@ -466,14 +492,9 @@
               <input type="text" id="profileRoleInput" value="Manager Utama" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
             </div>
           </div>
-        </div>
-
-        <div class="p-3 border-t border-slate-800 bg-slate-950/70 flex flex-wrap items-center justify-between gap-2">
-          <button type="button" id="openUrlFromProfileBtn" class="px-3 py-2 rounded-lg bg-sky-900/70 hover:bg-sky-800 text-sky-200 text-xs font-extrabold border border-sky-500/40">Buka Menu Admin 8 Staf</button>
-          <button type="button" id="saveProfileSettingsBtn" class="px-4 py-2 rounded-lg bg-[#1a73e8] hover:bg-blue-600 text-white text-xs font-extrabold">Simpan Pengaturan</button>
-        </div>
-      </section>
-    </div>
+</div>
+<div class="ps-savebar"><button type="button" id="saveProfileSettingsBtn" class="w-full py-2 rounded-lg bg-[#1a73e8] text-white text-xs font-extrabold">Simpan Pengaturan</button></div>
+</div>
 
     <!-- Menu Admin: Kartu Lipat per Staf & Penghitung Kuota Operasi Make -->
     <div id="agentUrlModal" class="ui-chrome hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="agentUrlTitle">
@@ -583,26 +604,26 @@
       </div>
     </div>
 
-    <!-- Gelembung Chat & Persetujuan Draf (Dapat Diedit Sebelum Setuju) -->
-    <div id="chatBubbleDrawer" class="ui-chrome hidden fixed bottom-[8.2rem] right-3 sm:right-5 z-35 w-[calc(100vw-1.5rem)] max-w-md bg-slate-900/95 backdrop-blur-xl text-white rounded-2xl border-2 border-[#1a73e8] shadow-2xl overflow-hidden flex flex-col">
+    <!-- Gelembung Chat & Persetujuan Draf (Terintegrasi dengan Menu Pesan Dock) -->
+    <div id="chatBubbleDrawer" class="ui-chrome hidden fixed inset-x-3 sm:inset-x-auto sm:right-5 z-45 w-[calc(100vw-1.5rem)] max-w-md mx-auto bg-slate-900/95 backdrop-blur-xl text-white rounded-2xl border-2 border-[#1a73e8] shadow-2xl overflow-hidden flex flex-col">
       <div class="px-3.5 py-2 bg-[#1a73e8] text-white flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 text-xs font-extrabold">
           <span id="chatDrawerHeaderTitle">Ruang Komunikasi &amp; Persetujuan</span>
         </div>
-        <div class="flex items-center gap-1">
-          <button type="button" id="clearChatBubblesBtn" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[10px] font-bold">Bersihkan</button>
-          <button type="button" id="closeChatDrawerBtn" class="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xs font-bold">✕</button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="clearChatBubblesBtn" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold cursor-pointer">Bersihkan</button>
+          <button type="button" id="closeChatDrawerBtn" aria-label="Tutup gelembung" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xs font-bold cursor-pointer">✕</button>
         </div>
       </div>
-      <div id="chatBubbleList" class="p-3 max-h-[38vh] overflow-y-auto space-y-2.5 text-xs"></div>
+      <div id="chatBubbleList" class="p-3 max-h-[36vh] overflow-y-auto space-y-2.5 text-xs"></div>
     </div>
 
     <div id="quickBackdrop" class="ui-chrome hidden fixed inset-0 z-30 bg-transparent"></div>
 
-    <!-- Panel Bawah -->
-    <section id="quickSheet" class="ui-chrome fixed inset-x-0 bottom-0 z-40 max-h-[65vh] overflow-y-auto no-scrollbar bg-slate-900/95 backdrop-blur-xl text-white rounded-t-3xl border-t border-white/20 shadow-2xl px-3.5 pt-1 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
-      <button type="button" id="compactToggleBtn" aria-pressed="true" class="absolute left-3 top-1.5 z-10 px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] font-bold text-white">Penuh</button>
-      <button type="button" id="sheetHandle" aria-expanded="false" aria-label="Buka / tutup pengaturan" class="w-full h-6 flex items-center justify-center relative">
+    <!-- Panel Komunikasi & Kontrol Webhook (Dibuka/Tutup via Ikon Pesan Menu Utama) -->
+    <section id="quickSheet" class="ui-chrome hidden fixed inset-x-0 bottom-0 z-40 max-h-[65vh] overflow-y-auto no-scrollbar bg-slate-900/95 backdrop-blur-xl text-white rounded-t-3xl border-t border-sky-400/35 shadow-2xl px-3.5 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
+      <button type="button" id="compactToggleBtn" aria-pressed="true" class="hidden">Penuh</button>
+      <button type="button" id="sheetHandle" aria-expanded="false" aria-label="Buka / tutup pengaturan" class="hidden">
         <span class="w-10 h-1 rounded-full bg-white/30"></span>
         <i id="sheetChevron" data-lucide="chevron-up" class="w-4 h-4 text-white/60 absolute right-0"></i>
       </button>
@@ -617,7 +638,7 @@
         <span id="officeDate" class="text-[10px] text-sky-200 font-medium">Rabu, 9 Des 2026</span>
       </div>
 
-      <div id="topTaskSection" class="mb-1.5">
+      <div id="topTaskSection" class="space-y-2">
         <div id="sheetStepRow" class="flex items-center justify-between gap-2 bg-slate-950/60 rounded-xl px-2.5 py-1.5 mb-1.5">
           <span id="wfStepText" class="text-[10px] font-semibold text-sky-100 truncate">Standby · Siap Menerima Perintah</span>
           <div class="flex items-center gap-1 shrink-0">
@@ -626,40 +647,55 @@
           </div>
         </div>
 
-        <!-- Baris Pintasan Lipat + 2 Lampu Status (Hijau & Merah 2 Tingkat) + Status Folder -->
-        <div class="flex items-center justify-between gap-1.5 mb-1">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <button type="button" id="toggleModeFoldBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-extrabold text-sky-200 shrink-0">
-              <span id="modeFoldLabel">Mode ▼</span>
+        <!-- Baris Kontrol Terpadu: Gelembung Utama + Lampu Status + Aktivasi Webhook + Tutup Panel -->
+        <div id="bubbleWebhookControlBar" class="flex items-center justify-between gap-1.5 bg-slate-950/85 border border-slate-700/90 rounded-2xl p-1.5">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="toggleModeFoldBtn" class="hidden"><span id="modeFoldLabel">Mode ▼</span></button>
+            <button type="button" id="toggleChatDrawerBtn" class="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-[10.5px] font-extrabold text-sky-200 border border-white/15 transition cursor-pointer">
+              <span id="lampContainer" class="inline-flex items-center gap-1 pointer-events-none" title="Hijau: Aman | Merah Sedang: Belum dibuka | Merah Berkedip: Pesan baru">
+                <span id="lampGreen" class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+                <span id="lampRed" class="w-2 h-2 rounded-full bg-rose-950 border border-rose-800/60"></span>
+              </span>
+              <span>Gelembung (<span id="chatBubbleCount">0</span>)</span>
             </button>
-            <!-- Lampu Hijau & Lampu Merah 2 Tingkat -->
-            <div id="lampContainer" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-950 border border-slate-700 shrink-0" title="Hijau: Aman | Merah Sedang: Pesan belum dibuka | Merah Terang Berkedip: Pemberitahuan baru masuk">
-              <span id="lampGreen" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
-              <span id="lampRed" class="w-2.5 h-2.5 rounded-full bg-rose-950 border border-rose-800/60"></span>
+            <span id="folderQuickStrip" class="hidden">A:ON · B:ON · C:OFF</span>
+          </div>
+
+          <!-- Saklar Aktivasi Webhook Terintegrasi (Area Klik Lebar & Presisi) -->
+          <div id="modeButtonsFoldArea" class="flex-1 min-w-0">
+            <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-900 p-0.5 border border-slate-700/80 text-[10px] font-extrabold">
+              <button type="button" id="modeChatBtn" class="min-h-[30px] py-1 px-2 rounded-lg bg-[#1a73e8] text-white transition truncate cursor-pointer">Obrolan AI</button>
+              <button type="button" id="modeCmdBtn" class="min-h-[30px] py-1 px-2 rounded-lg text-slate-300 hover:text-white transition truncate cursor-pointer">Webhook OFF</button>
             </div>
-            <span id="folderQuickStrip" class="text-[9.5px] font-semibold text-slate-300 truncate">A:ON · B:ON · C:OFF</span>
           </div>
 
-          <button type="button" id="toggleChatDrawerBtn" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold text-sky-300 shrink-0">
-            Gelembung (<span id="chatBubbleCount">0</span>)
-          </button>
-        </div>
-
-        <!-- Pilihan Mode Obrolan AI (Utama) / Perintah Khusus -->
-        <div id="modeButtonsFoldArea" class="hidden mb-1.5">
-          <div class="inline-flex w-full rounded-xl bg-slate-950 p-0.5 border border-slate-700 text-[10px] font-extrabold">
-            <button type="button" id="modeChatBtn" class="flex-1 py-1 px-2 rounded-lg bg-[#1a73e8] text-white transition">Obrolan AI (Utama)</button>
-            <button type="button" id="modeCmdBtn" class="flex-1 py-1 px-2 rounded-lg text-slate-300 hover:text-white transition">Perintah (Webhook)</button>
-          </div>
+          <button type="button" id="closeCmdPanelBtn" aria-label="Tutup panel pesan" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-xs font-bold text-slate-300 shrink-0 cursor-pointer">✕</button>
         </div>
 
         <form id="commandForm" class="flex items-center gap-1.5">
-          <input type="text" id="commandInput" placeholder="Obrolan AI (Aman, tidak memanggil Webhook)..." class="flex-1 min-w-0 px-3 py-1.5 text-xs bg-white text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 font-medium" />
-          <button type="submit" class="px-3 py-1.5 rounded-xl bg-[#1a73e8] hover:bg-blue-600 text-white text-xs font-bold shrink-0 shadow">Kirim</button>
+          <input type="text" id="commandInput" placeholder="Obrolan AI (Aman, tidak memanggil Webhook)..." class="flex-1 min-w-0 h-9 px-3 text-xs bg-white text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 font-medium" />
+          <button type="submit" class="h-9 px-3.5 rounded-xl bg-[#1a73e8] hover:bg-blue-600 active:scale-95 text-white text-xs font-extrabold shrink-0 shadow cursor-pointer">Kirim</button>
         </form>
+        <div id="chatSummaryControls" class="flex items-center gap-1.5 pt-1">
+          <label for="chatSummaryMode" class="text-[10px] text-slate-300 font-semibold shrink-0">Ringkasan:</label>
+          <select id="chatSummaryMode" class="min-w-0 flex-1 h-8 px-2 rounded-lg bg-slate-800 border border-slate-600 text-[10px] text-white">
+            <option value="none">Tidak disimpan</option>
+            <option value="ask">Tanyakan / tombol simpan</option>
+            <option value="google_auto">Simpan otomatis ke Google</option>
+          </select>
+          <button type="button" id="chatSummaryWebhookBtn" class="h-8 px-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-600 text-[10px] font-bold text-white shrink-0">URL Google</button>
+        </div>
+        <div id="chatSummaryWebhookEditor" class="hidden rounded-xl border border-slate-700 bg-slate-950/90 p-2 space-y-1.5">
+          <label for="chatSummaryWebhookUrl" class="block text-[10px] font-bold text-sky-200">URL Webhook Google Docs / Make / Apps Script</label>
+          <input type="url" id="chatSummaryWebhookUrl" placeholder="https://hook... atau URL Apps Script" class="w-full h-8 px-2 rounded-lg bg-white text-slate-900 text-[10px] focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          <div class="flex justify-end gap-1.5">
+            <button type="button" id="chatSummaryWebhookCancel" class="px-2.5 py-1 rounded-lg bg-slate-700 text-[10px] font-bold">Batal</button>
+            <button type="button" id="chatSummaryWebhookSave" class="px-2.5 py-1 rounded-lg bg-[#1a73e8] text-[10px] font-bold text-white">Simpan URL</button>
+          </div>
+        </div>
       </div>
 
-      <!-- Tombol Aksi Cepat & Kategori Pengaturan Ringkas Tanpa Ikon + Lipat -->
+      <!-- Tombol Aksi Cepat & Kategori Pengaturan Ringkas -->
       <div id="sheetMore" class="hidden pt-1">
         <div class="flex items-center justify-between mb-1">
           <span class="text-[9.5px] font-bold uppercase tracking-wider text-sky-300">Aksi Cepat</span>
@@ -760,8 +796,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
           <span id="footerStatusText" class="truncate">Sistem Siap — Tidak ada jadwal otomatis tanpa persetujuan</span>
         </div>
-      </div>
-    </section>
+      </div></section>
 
     <div id="infoDrawer" class="ui-chrome hidden fixed bottom-44 left-3 sm:left-5 z-30 w-[calc(100vw-1.5rem)] sm:w-96 max-h-[48vh] bg-white/95 backdrop-blur-xl text-slate-900 rounded-2xl border-2 border-[#1a73e8] shadow-2xl flex flex-col overflow-hidden">
       <div class="px-4 py-2.5 bg-[#1a73e8] text-white flex items-center justify-between">
@@ -824,6 +859,80 @@
       box._t = setTimeout(() => box.classList.add('hidden'), 3400);
     }
 
+    /* PATCH 2: Helper anti-tumpuk panel & status staf */
+    function closeTopPanels(exceptId) {
+      ['inlineBoardPopover', 'topWorkflowBanner', 'staffFocusCard'].forEach(id => {
+        if (id === exceptId) return;
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+    }
+
+    function openTopPanel(id) {
+      closeTopPanels(id);
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    (function setupTopPanelExclusivity() {
+      const ids = ['inlineBoardPopover', 'topWorkflowBanner', 'staffFocusCard'];
+      function enforce(keepId) {
+        ids.forEach(id => {
+          if (id === keepId) return;
+          const el = document.getElementById(id);
+          if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+        });
+      }
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const obs = new MutationObserver(muts => {
+          for (const m of muts) {
+            if (m.type === 'attributes' && m.attributeName === 'class' && !el.classList.contains('hidden')) {
+              requestAnimationFrame(() => enforce(id));
+              break;
+            }
+          }
+        });
+        obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
+    })();
+
+    function isStaffActive(code) {
+      const pack = staffPacks[code];
+      return Boolean(pack && pack.active !== false);
+    }
+
+    function countActiveStaff() {
+      return STAFF_CONFIG.filter(s => isStaffActive(s.code)).length;
+    }
+
+    function canStaffCallNetwork(code) {
+      return Boolean(runtimeConfig.powerOn && isStaffActive(code));
+    }
+
+    function updateStaffActiveBadge() {
+      let el = document.getElementById('staffActiveStrip');
+      if (!el) {
+        const anchor = document.getElementById('folderQuickStrip');
+        if (!anchor || !anchor.parentElement) return;
+        el = document.createElement('span');
+        el.id = 'staffActiveStrip';
+        anchor.parentElement.insertBefore(el, anchor);
+      }
+      const n = countActiveStaff();
+      const total = STAFF_CONFIG.length;
+      el.textContent = `${n}/${total} ON`;
+      el.className = 'bg-slate-900/70 border';
+      if (n === 0) {
+        el.classList.add('text-rose-200', 'border-rose-700/60', 'bg-rose-900/70');
+      } else if (n < total) {
+        el.classList.add('text-amber-200', 'border-amber-700/50', 'bg-amber-900/60');
+      } else {
+        el.classList.add('text-emerald-200', 'border-emerald-700/50', 'bg-emerald-900/60');
+      }
+    }
+
     /* =========================================================================
        0. INDIKATOR LAMPU HIJAU / MERAH 2 TINGKAT & PINTASAN LIPAT
        ========================================================================= */
@@ -835,6 +944,16 @@
       lampState = newState;
       const green = document.getElementById('lampGreen');
       const red = document.getElementById('lampRed');
+      const dockBadge = document.getElementById('cmdDockBadge');
+      if (dockBadge) {
+        if (newState === 'red_bright') {
+          dockBadge.className = 'absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-rose-500 lamp-bright-blink pointer-events-none';
+        } else if (newState === 'red_medium') {
+          dockBadge.className = 'absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 pointer-events-none';
+        } else {
+          dockBadge.className = 'hidden';
+        }
+      }
       if (!green || !red) return;
       clearTimeout(brightLampTimer);
 
@@ -928,13 +1047,16 @@
       }
 
       const avBox = document.getElementById('hdrAvatarBox');
+      const avTop = document.getElementById('hdrAvatarTop');
       const modalAvPrev = document.getElementById('modalAvatarPreview');
       const initial = (runtimeConfig.profileName || 'C').charAt(0).toUpperCase();
       if (runtimeConfig.profileDataUrl && /^data:image\//i.test(runtimeConfig.profileDataUrl)) {
-        avBox.innerHTML = `<img src="${runtimeConfig.profileDataUrl}" alt="Foto Profil" />`;
+        if (avBox) avBox.innerHTML = `<img src="${runtimeConfig.profileDataUrl}" alt="Foto Profil" />`;
+        if (avTop) avTop.innerHTML = `<img src="${runtimeConfig.profileDataUrl}" alt="Foto Profil" />`;
         if (modalAvPrev) modalAvPrev.innerHTML = `<img src="${runtimeConfig.profileDataUrl}" alt="Foto Profil" class="w-full h-full object-cover" />`;
       } else {
-        avBox.textContent = initial;
+        if (avBox) avBox.textContent = initial;
+        if (avTop) avTop.textContent = initial;
         if (modalAvPrev) modalAvPrev.textContent = initial;
       }
     }
@@ -1012,6 +1134,7 @@
       });
     });
 
+    document.getElementById('hdrProfileBtn').addEventListener('click', () => document.getElementById('profilePhotoFileInput').click());
     document.getElementById('btnPickProfilePhoto').addEventListener('click', () => document.getElementById('profilePhotoFileInput').click());
     document.getElementById('btnResetProfilePhoto').addEventListener('click', () => {
       runtimeConfig.profileDataUrl = '';
@@ -1213,7 +1336,9 @@
       {
         code: 'GBR',
         id: 'GBR',
-        headName: 'Reza',
+        headName: 'Maya',
+        displayLabel: 'MAYA (PEMBUAT GAMBAR)',
+        roleTitle: 'Maya — Pembuat Gambar',
         deskDivision: 'PEMBUAT GAMBAR',
         lockedRole: 'Membuat gambar & aset visual promosi',
         defaultKeywords: 'gambar:',
@@ -1329,6 +1454,10 @@
         } catch (e) {
           staffPacks[staff.code] = def;
         }
+        if (staff.code === 'GBR') {
+          staffPacks.GBR.headName = 'Maya';
+          staffPacks.GBR.deskDivision = 'PEMBUAT GAMBAR';
+        }
         staff.headName = staffPacks[staff.code].headName || staff.headName;
         staff.deskDivision = staffPacks[staff.code].deskDivision || staff.deskDivision;
       });
@@ -1343,6 +1472,250 @@
     }
 
     loadAllStaffPacks();
+    updateStaffActiveBadge();
+
+    /* =========================================================================
+       3B. PROGRESSIVE DISCLOSURE METADATA (L1 / L2 / L3) & HEMAT KUOTA ROUTER
+       ========================================================================= */
+    const CUSTOM_SKILLS_L2_KEY = 'cecep_custom_skills_l2';
+
+    // 1. LEVEL 1: METADATA RINGAN (Selalu siap, ukuran sangat kecil)
+    const AGENT_SKILLS_L1 = [
+      {
+        id: "ainun-sosmed",
+        staffCode: "SOS",
+        agent: "Ainun (Social Media)",
+        keywords: ["facebook", "fb", "post", "posting", "caption", "hashtag", "konten"],
+        description: "Membuat caption, hashtag, dan draf postingan Facebook Page."
+      },
+      {
+        id: "siti-penulis",
+        staffCode: "TLS",
+        agent: "Siti (Penulis & Sheets)",
+        keywords: ["ide:", "ide konten", "cari ide", "tulis", "naskah", "artikel", "sheets", "catat"],
+        description: "Merancang ide konten, menulis naskah, dan menyiapkan data untuk Google Sheets."
+      },
+      {
+        id: "riset-pasar",
+        staffCode: "ANL",
+        agent: "Riset & Ide Jualan",
+        keywords: ["riset", "harga", "kompetitor", "tren", "produk digital", "jualan"],
+        description: "Menganalisis tren pasar, perbandingan harga, dan peluang produk."
+      },
+      {
+        id: "qc-editor",
+        staffCode: "ANL",
+        agent: "Quality Control & Editor",
+        keywords: ["qc", "audit", "cek", "perbaiki", "edit", "standar cecep"],
+        description: "Memeriksa kualitas teks, fakta, dan kesesuaian format standar."
+      },
+      {
+        id: "maya-gambar",
+        staffCode: "GBR",
+        agent: "Maya (Pembuat Gambar)",
+        keywords: ["gambar", "desain", "ilustrasi", "poster", "visual", "thumbnail", "banner"],
+        description: "Menyusun konsep visual dan prompt gambar promosi produk digital."
+      },
+      {
+        id: "budi-produksi",
+        staffCode: "PRD",
+        agent: "Budi (Produksi)",
+        keywords: ["produksi", "rakit", "video", "audio", "suara", "capcut", "animasi"],
+        description: "Menyusun alur rakitan naskah, gambar, dan audio untuk produksi di CapCut."
+      },
+      {
+        id: "staf-cadangan",
+        staffCode: "LN1",
+        agent: "Staf Cadangan",
+        keywords: ["cadangan", "staf cadangan", "tugas khusus", "ekstra"],
+        description: "Menangani tugas khusus atau bantuan tambahan sesuai arahan Cecep."
+      },
+      {
+        id: "admin-core",
+        staffCode: "ADM",
+        agent: "AI Administrator",
+        keywords: ["admin", "jadwal", "ringkas", "tugas", "laporan"],
+        description: "Mengatur alur tugas harian, ringkasan, dan koordinasi umum."
+      }
+    ];
+
+    // 2. LEVEL 2: INSTRUKSI PENUH (Dimuat HANYA saat skill dipilih)
+    const AGENT_SKILLS_L2 = {
+      "ainun-sosmed": `Peran: Ainun, spesialis konten Facebook Page.
+Tugas: Tulis caption singkat, menarik, berbahasa Indonesia natural, maksimal 3 hashtag relevan.
+Aturan: Jangan langsung mengirim ke webhook. Tampilkan pratinjau draf untuk persetujuan manual user.`,
+
+      "siti-penulis": `Peran: Siti, Penulis Konten & Pencatat Google Sheets.
+Tugas: Buat ide konten, kerangka naskah singkat, dan poin siap salin ke Google Sheets.
+Aturan: Gunakan bahasa Indonesia jelas, padat, dan langsung ke inti.`,
+
+      "riset-pasar": `Peran: Analis Pasar Produk Digital Indonesia.
+Tugas: Pisahkan fakta dan asumsi, tampilkan kisaran harga pasar, target audiens, dan 1 langkah uji paling realistis.`,
+
+      "qc-editor": `Peran: Quality Control & Penyunting.
+Tugas: Periksa kejelasan bahasa, hilangkan basa-basi, tandai bagian yang belum terverifikasi, dan sajikan hasil rapi.`,
+
+      "maya-gambar": `Peran: Maya, Desainer Visual & Pembuat Prompt Gambar.
+Tugas: Tulis deskripsi visual dan prompt gambar yang tajam (subjek, komposisi, pencahayaan, gaya, rasio aspek) untuk aset promosi.`,
+
+      "budi-produksi": `Peran: Budi, Koordinator Produksi Konten (CapCut).
+Tugas: Susun urutan adegan (scene), teks layar, arahan sulih suara (voice-over), dan durasi singkat agar siap dirakit manual di CapCut.`,
+
+      "staf-cadangan": `Peran: Staf Cadangan Serbaguna Kantor Virtual Cecep.
+Tugas: Kerjakan tugas khusus yang diberikan secara ringkas, terstruktur, dan langsung bisa dipakai.`,
+
+      "admin-core": `Peran: AI Administrator Kantor Virtual.
+Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
+    };
+
+    // 3. LEVEL 3: RESOURCE / TEMPLAT TAMBAHAN (Dimuat jika diminta)
+    const AGENT_RESOURCES_L3 = {
+      "ainun-sosmed": `\n[FORMAT OUTPUT WAJIB]\nJudul Hook:\nIsi Caption:\nHashtag:\nStatus: MENUNGGU_PERSETUJUAN_MANUAL`,
+      "siti-penulis": `\n[FORMAT SHEETS]\nKolom: Tanggal | Judul Ide | Hook | Isi Naskah Singkat | CTA`,
+      "riset-pasar": `\n[FORMAT TABEL]\nGunakan kolom: Aspek | Temuan | Jenis (Fakta/Asumsi) | Rekomendasi`,
+      "maya-gambar": `\n[FORMAT PROMPT GAMBAR]\nSubjek Utama:\nGaya & Warna:\nKomposisi & Rasio:\nPrompt Siap Pakai:`,
+      "budi-produksi": `\n[FORMAT STORYBOARD CAPCUT]\nScene | Durasi | Visual | Teks Layar | Audio/Voice-Over`
+    };
+
+    function getCustomSkillsL2Map() {
+      try {
+        return JSON.parse(localStorage.getItem(CUSTOM_SKILLS_L2_KEY) || '{}') || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveCustomSkillL2(skillId, text) {
+      const map = getCustomSkillsL2Map();
+      const trimmed = (text || '').trim();
+      if (!trimmed || trimmed === (AGENT_SKILLS_L2[skillId] || '').trim()) {
+        delete map[skillId];
+      } else {
+        map[skillId] = trimmed;
+      }
+      try {
+        localStorage.setItem(CUSTOM_SKILLS_L2_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    // 4. ROUTER PROGRESSIVE DISCLOSURE (Hemat Kuota + Kill-Switch)
+    function buildProgressivePrompt(userPrompt, appConfig = {}) {
+      const masterSwitch = appConfig.apiMasterSwitch !== undefined
+        ? Boolean(appConfig.apiMasterSwitch)
+        : Boolean(runtimeConfig.powerOn);
+
+      // Cek Master Kill-Switch terlebih dahulu (0 Token)
+      if (!masterSwitch) {
+        return { blocked: true, reason: "Master API Kill-Switch sedang NONAKTIF." };
+      }
+
+      const text = (userPrompt || "").toLowerCase().trim();
+
+      // Langkah 1: Deterministic Keyword-First Routing (0 Token)
+      let matchedSkill = AGENT_SKILLS_L1.find(skill =>
+        skill.keywords.some(kw => text.includes(kw))
+      );
+
+      let routingMode = "KEYWORD_DIRECT (0 Token Router)";
+
+      // Langkah 2: Fallback jika tidak ada keyword yang cocok
+      if (!matchedSkill) {
+        matchedSkill = AGENT_SKILLS_L1.find(s => s.id === "admin-core");
+        routingMode = "FALLBACK_L1_METADATA";
+      }
+
+      /* PATCH 3: Blokir API bila staf pemilik skill sedang OFF */
+      const targetStaffCode = matchedSkill.staffCode || "ADM";
+      if (!isStaffActive(targetStaffCode)) {
+        const nm = (staffPacks[targetStaffCode] && staffPacks[targetStaffCode].headName) || targetStaffCode;
+        return { blocked: true, reason: `Staf "${nm}" sedang OFF. Aktifkan dulu di Menu Admin Staf.` };
+      }
+
+      // Langkah 3: Muat Level 2 (HANYA instruksi 1 agen terpilih)
+      const savedCustomL2 = getCustomSkillsL2Map();
+      const level2Instruction = savedCustomL2[matchedSkill.id] || AGENT_SKILLS_L2[matchedSkill.id];
+
+      let finalSystemPrompt = `[AGEN AKTIF: ${matchedSkill.agent}]\n${level2Instruction}`;
+
+      // Jika fallback, sisipkan katalog Level 1 ringan (~60 token) agar agen tahu staf lain
+      if (routingMode === "FALLBACK_L1_METADATA") {
+        const l1Catalog = AGENT_SKILLS_L1
+          .map(s => `- ${s.id}: ${s.description}`)
+          .join("\n");
+        finalSystemPrompt += `\n\n[DAFTAR STAF TERSEDIA - LEVEL 1]\n${l1Catalog}`;
+      }
+
+      // Langkah 4: Muat Level 3 HANYA jika user meminta format/templat khusus
+      const needsTemplate = [
+        "format", "tabel", "template", "draf", "post", "riset",
+        "naskah", "sheets", "prompt", "storyboard", "scene"
+      ].some(k => text.includes(k));
+      if (needsTemplate && AGENT_RESOURCES_L3[matchedSkill.id]) {
+        finalSystemPrompt += AGENT_RESOURCES_L3[matchedSkill.id];
+      }
+
+      // Flag keamanan: aktifkan tombol approval manual jika mengarah ke Facebook / Webhook
+      const requiresManualApproval = matchedSkill.id === "ainun-sosmed";
+
+      return {
+        blocked: false,
+        skillId: matchedSkill.id,
+        staffCode: matchedSkill.staffCode || "ADM",
+        agentName: matchedSkill.agent,
+        routingMode,
+        systemPrompt: finalSystemPrompt,
+        requiresManualApproval,
+        approxSystemTokens: Math.ceil(finalSystemPrompt.length / 4)
+      };
+    }
+
+    // 5. EKSEKUSI API SINGLE-ATTEMPT (Tanpa Auto-Retry)
+    async function runAgentSingleAttempt(userPrompt, appConfig = {}) {
+      const cfg = {
+        apiMasterSwitch: appConfig.apiMasterSwitch !== undefined ? appConfig.apiMasterSwitch : runtimeConfig.powerOn,
+        apiKey: (appConfig.apiKey !== undefined ? appConfig.apiKey : runtimeConfig.aiApiKey || '').trim(),
+        provider: appConfig.provider || runtimeConfig.aiProvider || 'gemini',
+        model: (appConfig.model !== undefined ? appConfig.model : runtimeConfig.aiModel || '').trim()
+      };
+
+      const route = buildProgressivePrompt(userPrompt, cfg);
+
+      if (route.blocked) {
+        return { status: "BLOCKED", message: route.reason };
+      }
+
+      /* PATCH 4: Double-check staf aktif tepat sebelum permintaan API */
+      if (route.staffCode && !isStaffActive(route.staffCode)) {
+        const nm = (staffPacks[route.staffCode] && staffPacks[route.staffCode].headName) || route.staffCode;
+        return { status: "BLOCKED", message: `Staf "${nm}" sedang OFF. Aktifkan dulu di Menu Admin Staf.` };
+      }
+
+      if (!cfg.apiKey) {
+        return {
+          status: "ERROR",
+          message: "API Key belum diisi. Buka Pengaturan, kartu Cecep, untuk menempel API Key."
+        };
+      }
+
+      try {
+        // Satu jalur untuk semua penyedia (tetap Single-Attempt)
+        const replyText = await callConfiguredAI(userPrompt, route.systemPrompt);
+
+        return {
+          status: "SUCCESS",
+          skillId: route.skillId,
+          staffCode: route.staffCode,
+          agent: route.agentName,
+          routingMode: route.routingMode,
+          estimatedSystemTokens: route.approxSystemTokens,
+          showApproveWebhookBtn: route.requiresManualApproval,
+          output: replyText
+        };
+      } catch (err) {
+        return { status: "ERROR", message: err.message };
+      }
+    }
+
 
     /* =========================================================================
        4. RIWAYAT PERINTAH & NOMOR UNIK PERINTAH
@@ -1373,6 +1746,9 @@
       if (activePanel === 'projects') renderDrawer();
     }
 
+
+</script>
+  <script>
     /* =========================================================================
        5. MENU ADMIN: KARTU LIPAT PER STAF & PENGHITUNG OPERASI MAKE
        ========================================================================= */
@@ -1527,6 +1903,22 @@
               </div>
             </div>
 
+            ${(() => {
+              const matchingSkills = AGENT_SKILLS_L1.filter((sk) => sk.staffCode === staff.code);
+              if (!matchingSkills.length) return '';
+              const customL2 = getCustomSkillsL2Map();
+              return matchingSkills.map((sk) => {
+                const currentL2 = customL2[sk.id] || AGENT_SKILLS_L2[sk.id] || '';
+                return `
+                  <details class="rounded-xl bg-slate-950/80 border border-sky-500/30 p-2.5">
+                    <summary class="cursor-pointer text-[11px] font-bold text-sky-300">Metadata Skill L2: ${escapeHtml(sk.agent)} (${escapeHtml(sk.id)})</summary>
+                    <div class="mt-1.5 text-[10px] text-slate-400">Kata kunci L1: <span class="font-mono text-sky-200">${escapeHtml(sk.keywords.join(', '))}</span></div>
+                    <textarea id="skillL2Inp_${sk.id}" rows="4" ${locked ? 'disabled' : ''} class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-[11px] text-slate-100 disabled:opacity-60">${escapeHtml(currentL2)}</textarea>
+                  </details>
+                `;
+              }).join('');
+            })()}
+
             <details class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5">
               <summary class="cursor-pointer text-[11px] font-bold text-slate-300">Format Pesan JSON ke Webhook (Dapat Diedit)</summary>
               <textarea id="tplInp_${staff.code}" rows="5" ${locked ? 'disabled' : ''} class="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-[11px] font-mono text-emerald-200 disabled:opacity-60">${escapeHtml(pack.payloadTemplate || DEFAULT_PAYLOAD_TEMPLATE)}</textarea>
@@ -1568,6 +1960,11 @@
           if (inp) u.url = inp.value.trim();
         });
       }
+      AGENT_SKILLS_L1.filter((sk) => sk.staffCode === code).forEach((sk) => {
+        const l2El = document.getElementById(`skillL2Inp_${sk.id}`);
+        if (l2El) saveCustomSkillL2(sk.id, l2El.value);
+      });
+
       applyStaffLabel(staff);
       updateDeskBackPlaceholder(staff.code, pack.deskBadge);
       saveStaffPack(code);
@@ -1592,10 +1989,18 @@
           focusOnAgent(ag);
         }
       } else if (action === 'toggle-staff') {
+        /* PATCH 5: Toggle staf dan putus semua URL saat OFF */
         pack.active = !pack.active;
+        if (!pack.active && Array.isArray(pack.urls)) {
+          pack.urls.forEach(u => { u.active = false; });
+        }
         saveStaffPack(code);
         renderAgentUrlRows();
-        setAgentUrlSaveState(`${pack.headName}: ${pack.active ? 'Aktif' : 'Dimatikan'}`, true);
+        updateStaffActiveBadge();
+        updateFolderQuickStrip();
+        const status = pack.active ? 'AKTIF' : 'OFF';
+        setAgentUrlSaveState(`${pack.headName}: ${status}`, true);
+        showToast(`${pack.headName} → ${status}${!pack.active ? ' (semua webhook ikut OFF)' : ''}`);
       } else if (action === 'toggle-url') {
         pack.urls[uidx].active = !pack.urls[uidx].active;
         saveStaffPack(code);
@@ -1715,6 +2120,7 @@
       document.getElementById('adminModalHeaderSubInput').value = runtimeConfig.adminModalSub || '';
       document.getElementById('makeQuotaInput').value = runtimeConfig.makeQuota ?? 98;
       renderAgentUrlRows();
+      updateStaffActiveBadge();
       agentUrlModal.classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
     }
@@ -1730,10 +2136,6 @@
     });
 
     document.getElementById('openAgentUrlSettings').addEventListener('click', openAgentUrlSettings);
-    document.getElementById('openUrlFromProfileBtn').addEventListener('click', () => {
-      document.getElementById('profileModal').classList.add('hidden');
-      openAgentUrlSettings();
-    });
     document.getElementById('focusOpenUrlCfgBtn').addEventListener('click', openAgentUrlSettings);
     document.getElementById('closeAgentUrlSettings').addEventListener('click', closeAgentUrlSettings);
     document.getElementById('closeAgentUrlSettingsBottom').addEventListener('click', closeAgentUrlSettings);
@@ -1750,19 +2152,32 @@
       showToast('Semua konfigurasi staf disimpan & dikunci.');
     });
 
+    /* PATCH 6: Matikan seluruh staf, semua webhook, dan master power */
     document.getElementById('disableAllUrlsBtn').addEventListener('click', () => {
-      STAFF_CONFIG.forEach((s) => {
-        if (s.code !== 'CEC') {
-          staffPacks[s.code].active = false;
-          saveStaffPack(s.code);
+      if (!confirm('Matikan SEMUA 8 staf?\n\nTidak akan ada panggilan API/Webhook sampai diaktifkan kembali.')) return;
+
+      STAFF_CONFIG.forEach(s => {
+        const pack = staffPacks[s.code];
+        if (!pack) return;
+        pack.active = false;
+        if (Array.isArray(pack.urls)) {
+          pack.urls.forEach(u => { u.active = false; });
         }
+        saveStaffPack(s.code);
       });
+
+      runtimeConfig.powerOn = false;
+      persistProfilePrefs();
+      if (typeof syncProfileHeaderUI === 'function') syncProfileHeaderUI();
       renderAgentUrlRows();
-      showToast('Semua staf operasional dimatikan (OFF).');
+      if (typeof updateFolderQuickStrip === 'function') updateFolderQuickStrip();
+      updateStaffActiveBadge();
+
+      setAgentUrlSaveState('Semua staf DIMATIKAN', true);
+      showToast('Semua 8 staf OFF. Tidak ada panggilan jaringan keluar.');
     });
 
     /* Modal Profil & Pengaturan Skala 3D */
-    const profileModal = document.getElementById('profileModal');
     const boardScaleRange = document.getElementById('boardScaleRange');
     const deskBadgeScaleRange = document.getElementById('deskBadgeScaleRange');
 
@@ -1799,7 +2214,7 @@
       });
     });
 
-    function openProfileModal() {
+    function isiFormProfil() {
       document.getElementById('aiProviderSelect').value = runtimeConfig.aiProvider || 'gemini';
       document.getElementById('aiModelInput').value = runtimeConfig.aiModel || '';
       document.getElementById('aiGlobalApiKeyInput').value = runtimeConfig.aiApiKey || '';
@@ -1814,13 +2229,12 @@
       document.getElementById('profileNameInput').value = runtimeConfig.profileName;
       document.getElementById('profileRoleInput').value = runtimeConfig.profileRole;
       syncProfileHeaderUI();
-      profileModal.classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
     }
-    function closeProfileModal() { profileModal.classList.add('hidden'); }
-    document.getElementById('profileCBtn').addEventListener('click', openProfileModal);
-    document.getElementById('closeProfileModalBtn').addEventListener('click', closeProfileModal);
-    profileModal.addEventListener('click', (e) => { if (e.target === profileModal) closeProfileModal(); });
+    function tutupKartuProfil() {
+      document.getElementById('accProfile').classList.remove('open');
+      document.getElementById('psProfileRow').classList.remove('open');
+    }
 
     document.getElementById('toggleGlobalApiVisBtn').addEventListener('click', (e) => {
       const inp = document.getElementById('aiGlobalApiKeyInput');
@@ -1896,11 +2310,14 @@
       refreshCenterBoardTexture();
       applyBoardAndPlaceholderScales();
       showToast('Pengaturan API, profil & ukuran tampilan tersimpan.');
-      closeProfileModal();
+      tutupKartuProfil();
     });
 
     syncProfileHeaderUI();
 
+
+</script>
+  <script>
     /* =========================================================================
        6. SCENE 3D THREE.JS
        ========================================================================= */
@@ -2417,7 +2834,7 @@
       document.getElementById('inlineBoardLine3').value = runtimeConfig.boardLine3 || 'Berkreasi Tanpa Batas';
       inlineBoardScaleRange.value = runtimeConfig.boardScale || 1.0;
       document.getElementById('inlineBoardScaleVal').textContent = `Skala: ${Math.round((runtimeConfig.boardScale || 1) * 100)}%`;
-      inlineBoardPopover.classList.remove('hidden');
+      openTopPanel('inlineBoardPopover');
       playTone(580, 0.06);
     }
 
@@ -3321,7 +3738,7 @@
 
       expandedCardCode = ag.staff.code;
       renderStaffTodos(ag.staff.code);
-      document.getElementById('staffFocusCard').classList.remove('hidden');
+      openTopPanel('staffFocusCard');
       playTone(540, 0.07);
     }
 
@@ -3897,13 +4314,13 @@
 
     const STAFF_CHAT_PAIRS = [
       ['TLS', 'SOS', 'Hai Ainun, naskah siap ✍️', 'Mantap Siti! Siap posting 📣'],
-      ['GBR', 'PRD', 'Budi, desain sudah jadi 🎨', 'Oke Reza, lanjut rakit! 🎬'],
+      ['GBR', 'PRD', 'Budi, desain sudah jadi 🎨', 'Oke Maya, lanjut rakit! 🎬'],
       ['ANL', 'ADM', 'Admin, tren konten naik 🔍', 'Siap Rina, dicatat ya 🧠'],
       ['CEC', 'ADM', 'Semangat tim! Aman? 👑', 'Aman Pak Cecep, siap! ⚡'],
       ['SOS', 'ANL', 'Rina, cek captionku ya 📱', 'Siap Ainun, rapi! ✅'],
       ['LN1', 'TLS', 'Butuh bantu riset, Siti? 🧩', 'Boleh! Cek ide baru ya 📝'],
       ['PRD', 'CEC', 'Pak Cecep, draf video siap 🎥', 'Bagus Budi, lanjut QC! 👍'],
-      ['ADM', 'GBR', 'Reza, butuh gambar promo 🖼️', 'Siap Admin, langsung! ✨']
+      ['ADM', 'GBR', 'Maya, butuh gambar promo 🖼️', 'Siap Admin, langsung! ✨']
     ];
     let banterIdx = 0;
 
@@ -3954,7 +4371,7 @@
       const cecep = agents.find((a) => a.staff.code === 'CEC');
       const admin = agents.find((a) => a.staff.code === 'ADM');
       const siti = agents.find((a) => a.staff.code === 'TLS');
-      const reza = agents.find((a) => a.staff.code === 'GBR');
+      const maya = agents.find((a) => a.staff.code === 'GBR');
       const rina = agents.find((a) => a.staff.code === 'ANL');
       const ainun = agents.find((a) => a.staff.code === 'SOS');
 
@@ -3968,9 +4385,9 @@
       });
       scheduleAction(5500, () => {
         sendToDesk(admin);
-        setWorkflowStep('Tahap 2/5 · Penulis (Siti), Gambar (Reza) & Produksi');
+        setWorkflowStep('Tahap 2/5 · Penulis (Siti), Gambar (Maya) & Produksi');
         sayIn3D(siti, 'Menulis naskah & catat ke Sheets');
-        sayIn3D(reza, 'Menyiapkan desain visual');
+        sayIn3D(maya, 'Menyiapkan desain visual');
         if (budi) sayIn3D(budi, 'Menyiapkan rakitan produksi');
       });
       scheduleAction(11000, () => {
@@ -4043,6 +4460,9 @@
       });
     }
 
+
+</script>
+  <script>
     /* =========================================================================
        8. MESIN MULTI-PROVIDER AI, EDIT DRAF & PEMANGGIL WEBHOOK
        ========================================================================= */
@@ -4055,6 +4475,13 @@
 
     function openChatDrawer() {
       chatBubbleDrawer.classList.remove('hidden');
+      const quickSheetEl = document.getElementById('quickSheet');
+      if (quickSheetEl && !quickSheetEl.classList.contains('hidden')) {
+        /* Drawer naik di atas quick sheet agar tidak menutup kontrolnya. */
+        chatBubbleDrawer.style.bottom = `calc(${quickSheetEl.offsetHeight}px + 0.5rem + env(safe-area-inset-bottom))`;
+      } else {
+        chatBubbleDrawer.style.bottom = '';
+      }
       setLampState('green'); // Saat gelembung chat dibuka, lampu kembali Hijau
     }
 
@@ -4138,13 +4565,18 @@
 
     function setChatMode(mode) {
       chatMode = mode;
+      const bar = document.getElementById('bubbleWebhookControlBar');
       if (mode === 'command') {
-        modeCmdBtn.className = 'flex-1 py-1 px-2 rounded-lg bg-[#1a73e8] text-white transition';
-        modeChatBtn.className = 'flex-1 py-1 px-2 rounded-lg text-slate-300 hover:text-white transition';
+        modeCmdBtn.className = 'min-h-[30px] py-1 px-2 rounded-lg bg-amber-500 text-slate-950 font-extrabold transition truncate cursor-pointer shadow-sm';
+        modeCmdBtn.textContent = 'Webhook ON';
+        modeChatBtn.className = 'min-h-[30px] py-1 px-2 rounded-lg text-slate-300 hover:text-white transition truncate cursor-pointer';
+        if (bar) bar.classList.add('border-amber-400/70');
         commandInput.placeholder = "Perintah Webhook: 'posting folder B: promo kasir'...";
       } else {
-        modeChatBtn.className = 'flex-1 py-1 px-2 rounded-lg bg-[#1a73e8] text-white transition';
-        modeCmdBtn.className = 'flex-1 py-1 px-2 rounded-lg text-slate-300 hover:text-white transition';
+        modeChatBtn.className = 'min-h-[30px] py-1 px-2 rounded-lg bg-[#1a73e8] text-white font-extrabold transition truncate cursor-pointer shadow-sm';
+        modeCmdBtn.textContent = 'Webhook OFF';
+        modeCmdBtn.className = 'min-h-[30px] py-1 px-2 rounded-lg text-slate-300 hover:text-white transition truncate cursor-pointer';
+        if (bar) bar.classList.remove('border-amber-400/70');
         commandInput.placeholder = 'Obrolan AI (Aman, tidak memanggil Webhook)...';
       }
     }
@@ -4153,12 +4585,12 @@
     setChatMode('chat');
 
     async function callConfiguredAI(promptText, systemInstruction = '') {
-      if (!runtimeConfig.powerOn) {
-        throw new Error('Saklar utama sistem sedang OFF.');
+      if (!runtimeConfig.powerOn || countActiveStaff() === 0) {
+        throw new Error('Koneksi jaringan terputus (Saklar utama / semua staf OFF).');
       }
       const key = (runtimeConfig.aiApiKey || '').trim();
       if (!key) {
-        throw new Error('API Key belum diisi. Klik foto profil Cecep di pojok kanan atas untuk menempel API Key.');
+        throw new Error('API Key belum diisi. Buka Pengaturan, kartu Cecep, untuk menempel API Key.');
       }
       const provider = runtimeConfig.aiProvider || 'gemini';
       const customModel = (runtimeConfig.aiModel || '').trim();
@@ -4169,10 +4601,11 @@
 
       try {
         if (provider === 'gemini') {
-          const model = customModel || 'gemini-3.5-flash-lite';
+          const model = customModel || 'gemini-3.5-flash';
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
           const body = {
-            contents: [{ parts: [{ text: (systemInstruction ? systemInstruction + '\n\n' : '') + promptText }] }]
+            systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
+            contents: [{ role: 'user', parts: [{ text: promptText }] }]
           };
           const res = await fetch(url, {
             method: 'POST',
@@ -4186,7 +4619,7 @@
         }
 
         if (provider === 'claude') {
-          const model = customModel || 'claude-3-5-sonnet-latest';
+          const model = customModel || 'claude-sonnet-5-5';
           const res = await fetch('https://api.anthropic.com/v1/messages', {
             method: 'POST',
             headers: {
@@ -4210,9 +4643,9 @@
 
         const endpointMap = {
           openai: { url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' },
-          groq: { url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile' },
-          deepseek: { url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat' },
-          openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', model: 'google/gemini-2.0-flash-exp:free' }
+          groq: { url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b' },
+          deepseek: { url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-flash' },
+          openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', model: 'openrouter/free' }
         };
         const cfg = endpointMap[provider] || endpointMap.openai;
         const messages = [];
@@ -4295,6 +4728,11 @@
     }
 
     async function testWebhookConnection(staff, urlEntry, targetUrl) {
+      /* PATCH 8: Uji koneksi juga wajib melewati master power + status staf */
+      if (!canStaffCallNetwork(staff.code)) {
+        showToast(`Staf "${staff.headName}" sedang OFF atau master power OFF. Aktifkan dulu.`);
+        return;
+      }
       const cmdId = generateCommandId();
       const payload = {
         staf: staff.code,
@@ -4341,7 +4779,7 @@
     }
 
     async function executeWebhookAfterApproval(staff, urlEntry, folderLetter, approvedCaption, cmdId) {
-      if (!runtimeConfig.powerOn) {
+      if (!canStaffCallNetwork(staff.code)) {
         appendChatBubble({ sender: 'Sistem', text: 'Saklar utama sedang OFF. Make tidak dipanggil.', variant: 'error' });
         return;
       }
@@ -4462,10 +4900,12 @@
           text: `Membuat draf caption & hashtag untuk ${pack.headName} (${urlEntry.label})...`
         });
         try {
-          draftText = await callConfiguredAI(
-            `Buatkan caption Facebook yang singkat, menarik, jelas, beserta 3-5 hashtag relevan dalam Bahasa Indonesia untuk ide berikut:\n"${userIdea}"\n\nLangsung tulis hasil caption dan hashtag tanpa kata pembuka.`,
-            'Kamu adalah asisten copywriter media sosial untuk bisnis Cecep.'
-          );
+          const prog = buildProgressivePrompt(`facebook post: ${userIdea}`, {
+            apiMasterSwitch: runtimeConfig.powerOn,
+            apiKey: runtimeConfig.aiApiKey
+          });
+          if (prog.blocked) throw new Error(prog.reason);
+          draftText = await callConfiguredAI(userIdea, prog.systemPrompt);
         } catch (err) {
           appendChatBubble({ sender: 'Admin AI', roleTag: `#${cmdId}`, text: `Gagal membuat draf AI: ${err.message}`, variant: 'error' });
           return;
@@ -4556,6 +4996,187 @@
       }
     }
 
+
+    /* =========================================================================
+       8B. RINGKASAN OBROLAN & PENYIMPANAN GOOGLE (SINGLE-ATTEMPT)
+       ========================================================================= */
+    const GOOGLE_DOC_WEBHOOK_KEY = 'cecep_google_doc_webhook_url';
+    const CHAT_SUMMARY_MODE_KEY = 'cecep_chat_summary_mode';
+
+    function getGoogleDocWebhookUrl() {
+      try { return (localStorage.getItem(GOOGLE_DOC_WEBHOOK_KEY) || '').trim(); }
+      catch (e) { return ''; }
+    }
+
+    function setGoogleDocWebhookUrl(url) {
+      const cleanUrl = String(url || '').trim();
+      if (!cleanUrl) {
+        localStorage.removeItem(GOOGLE_DOC_WEBHOOK_KEY);
+        return;
+      }
+      const parsed = new URL(cleanUrl);
+      if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost') {
+        throw new Error('URL harus menggunakan HTTPS.');
+      }
+      localStorage.setItem(GOOGLE_DOC_WEBHOOK_KEY, cleanUrl);
+    }
+
+    function getChatSummaryMode() {
+      try {
+        const mode = localStorage.getItem(CHAT_SUMMARY_MODE_KEY) || 'none';
+        return ['none', 'ask', 'google_auto'].includes(mode) ? mode : 'none';
+      } catch (e) { return 'none'; }
+    }
+
+    function escapeHtmlForDoc(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function buildChatSummaryText(userPrompt, aiReply, providerName = 'AI Agent Cecep') {
+      const prompt = String(userPrompt || '').trim();
+      const reply = String(aiReply || '').trim();
+      const shortSummary = reply.length > 650 ? reply.slice(0, 647) + '...' : reply;
+      return {
+        waktu: new Date().toLocaleString('id-ID'),
+        penyedia: providerName,
+        pertanyaan: prompt,
+        ringkasan: shortSummary,
+        jawaban_lengkap: reply
+      };
+    }
+
+    function downloadSummaryAsWordDoc(summaryObj) {
+      const content = `<!doctype html><html><head><meta charset="utf-8"><title>Ringkasan Obrolan</title></head><body>
+        <h1>Ringkasan Obrolan — AI Agent Cecep</h1>
+        <p><b>Waktu:</b> ${escapeHtmlForDoc(summaryObj.waktu)}</p>
+        <p><b>Penyedia:</b> ${escapeHtmlForDoc(summaryObj.penyedia)}</p>
+        <h2>Pertanyaan</h2><p>${escapeHtmlForDoc(summaryObj.pertanyaan).replace(/\n/g, '<br>')}</p>
+        <h2>Ringkasan</h2><p>${escapeHtmlForDoc(summaryObj.ringkasan).replace(/\n/g, '<br>')}</p>
+        <h2>Jawaban Lengkap</h2><p>${escapeHtmlForDoc(summaryObj.jawaban_lengkap).replace(/\n/g, '<br>')}</p>
+        </body></html>`;
+      const blob = new Blob(['\ufeff', content], { type: 'application/msword;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ringkasan-obrolan-${new Date().toISOString().slice(0, 10)}.doc`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function saveSummaryToGoogleFile(summaryObj, forceDownloadFallback = true) {
+      if (!runtimeConfig.powerOn) {
+        showToast('Saklar utama OFF. Penyimpanan webhook diblokir.');
+        return false;
+      }
+      const webhookUrl = getGoogleDocWebhookUrl();
+      if (!webhookUrl) {
+        if (forceDownloadFallback) {
+          downloadSummaryAsWordDoc(summaryObj);
+          showToast('URL Google belum diatur. Ringkasan diunduh sebagai file Word.');
+        } else {
+          showToast('Atur URL Google terlebih dahulu.');
+        }
+        return false;
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30000);
+      try {
+        const response = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            aksi: 'simpan_ringkasan_obrolan',
+            waktu: summaryObj.waktu,
+            penyedia: summaryObj.penyedia,
+            pertanyaan: summaryObj.pertanyaan,
+            ringkasan: summaryObj.ringkasan,
+            jawaban_lengkap: summaryObj.jawaban_lengkap,
+            token: 'cecep_chat_summary'
+          }),
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        showToast('Ringkasan berhasil dikirim ke Google melalui webhook.');
+        return true;
+      } catch (error) {
+        console.warn('Penyimpanan ringkasan gagal:', error);
+        if (forceDownloadFallback) {
+          downloadSummaryAsWordDoc(summaryObj);
+          showToast('Webhook gagal. Ringkasan diunduh sebagai file Word.');
+        } else {
+          showToast(error.name === 'AbortError' ? 'Waktu penyimpanan habis (30 detik).' : 'Gagal menyimpan ringkasan ke Google.');
+        }
+        return false;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function initChatSummaryControls() {
+      const modeSelect = document.getElementById('chatSummaryMode');
+      const editor = document.getElementById('chatSummaryWebhookEditor');
+      const urlInput = document.getElementById('chatSummaryWebhookUrl');
+      const openBtn = document.getElementById('chatSummaryWebhookBtn');
+      const saveBtn = document.getElementById('chatSummaryWebhookSave');
+      const cancelBtn = document.getElementById('chatSummaryWebhookCancel');
+      if (!modeSelect || !editor || !urlInput || !openBtn || !saveBtn || !cancelBtn) return;
+
+      modeSelect.value = getChatSummaryMode();
+      modeSelect.addEventListener('change', () => {
+        try {
+          localStorage.setItem(CHAT_SUMMARY_MODE_KEY, modeSelect.value);
+          showToast(modeSelect.value === 'google_auto'
+            ? 'Mode simpan otomatis Google diaktifkan.'
+            : modeSelect.value === 'ask'
+              ? 'Mode ringkasan dengan tombol simpan diaktifkan.'
+              : 'Ringkasan tidak disimpan otomatis.');
+        } catch (error) {
+          showToast('Pengaturan mode ringkasan tidak dapat disimpan.');
+        }
+      });
+
+      openBtn.addEventListener('click', () => {
+        urlInput.value = getGoogleDocWebhookUrl();
+        editor.classList.toggle('hidden');
+      });
+      cancelBtn.addEventListener('click', () => editor.classList.add('hidden'));
+      saveBtn.addEventListener('click', () => {
+        try {
+          setGoogleDocWebhookUrl(urlInput.value);
+          editor.classList.add('hidden');
+          showToast('URL Google berhasil disimpan di perangkat ini.');
+        } catch (error) {
+          showToast(error.message || 'URL tidak valid.');
+        }
+      });
+    }
+
+    function addSummaryActionToBubble(bubbleEl, userPrompt, aiReply, providerName) {
+      if (!bubbleEl) return;
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'mt-2 px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-[10px] font-bold';
+      action.textContent = 'Simpan ringkasan';
+      action.addEventListener('click', async () => {
+        action.disabled = true;
+        action.textContent = 'Menyimpan...';
+        const saved = await saveSummaryToGoogleFile(
+          buildChatSummaryText(userPrompt, aiReply, providerName), true
+        );
+        action.textContent = saved ? 'Tersimpan ✓' : 'Unduh / coba lagi';
+        if (!saved) action.disabled = false;
+      });
+      bubbleEl.appendChild(action);
+    }
+
+    initChatSummaryControls();
+
     document.getElementById('commandForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const raw = commandInput.value.trim().slice(0, 300);
@@ -4571,8 +5192,68 @@
 
       if (chatMode === 'chat') {
         try {
-          const reply = await callConfiguredAI(raw, 'Kamu adalah asisten AI pribadi Cecep. Jawab singkat, padat, jelas, dan langsung ke inti.');
-          appendChatBubble({ sender: `AI (${runtimeConfig.aiProvider.toUpperCase()})`, text: reply });
+          const res = await runAgentSingleAttempt(raw, {
+            apiMasterSwitch: runtimeConfig.powerOn,
+            apiKey: runtimeConfig.aiApiKey
+          });
+
+          if (res.status === 'BLOCKED' || res.status === 'ERROR') {
+            appendChatBubble({ sender: 'Sistem AI', text: res.message, variant: 'error' });
+          } else {
+            const ag = agents.find((a) => a.staff.code === res.staffCode);
+            if (ag) sayIn3D(ag, `${res.agent}: ${raw.slice(0, 20)}`);
+
+            const approveHookId = `approveHook_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+            const folderSelId = `folderSel_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+            const actionsHtml = res.showApproveWebhookBtn
+              ? `
+                <select id="${folderSelId}" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-600 text-white text-[10px] font-bold">
+                  <option value="A">Folder A</option>
+                  <option value="B">Folder B</option>
+                  <option value="C">Folder C</option>
+                </select>
+                <button type="button" id="${approveHookId}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[10px]">Kirim ke Make.com</button>
+              `
+              : '';
+
+            const bubbleEl = appendChatBubble({
+              sender: `${res.agent} (${runtimeConfig.aiProvider.toUpperCase()})`,
+              roleTag: `${res.routingMode} · ~${res.estimatedSystemTokens} tok`,
+              text: res.output,
+              variant: res.showApproveWebhookBtn ? 'draft' : 'ai',
+              editableDraft: res.showApproveWebhookBtn,
+              actionsHtml
+            });
+
+            const summaryMode = getChatSummaryMode();
+            if (summaryMode === 'ask') {
+              addSummaryActionToBubble(bubbleEl, raw, res.output, runtimeConfig.aiProvider.toUpperCase());
+            } else if (summaryMode === 'google_auto') {
+              await saveSummaryToGoogleFile(
+                buildChatSummaryText(raw, res.output, runtimeConfig.aiProvider.toUpperCase()), true
+              );
+            }
+
+            if (res.showApproveWebhookBtn) {
+              const hookBtn = bubbleEl.querySelector(`#${approveHookId}`);
+              const folderSel = bubbleEl.querySelector(`#${folderSelId}`);
+              const editArea = bubbleEl.querySelector('.draft-edit-area');
+              if (hookBtn) {
+                hookBtn.addEventListener('click', () => {
+                  const sosStaff = STAFF_CONFIG.find((s) => s.code === 'SOS');
+                  const sosPack = staffPacks['SOS'];
+                  const chosenFolder = (folderSel?.value || detectFolderFromText(raw) || 'A').toUpperCase();
+                  const urlEntry = sosPack.urls.find((u) => u.id === 'folder_' + chosenFolder.toLowerCase()) || sosPack.urls[0];
+                  const captionToSend = editArea ? editArea.value.trim() : res.output;
+                  if (editArea) editArea.disabled = true;
+                  if (folderSel) folderSel.disabled = true;
+                  hookBtn.disabled = true;
+                  hookBtn.textContent = 'Disetujui ✓';
+                  executeWebhookAfterApproval(sosStaff, urlEntry, chosenFolder, captionToSend, generateCommandId());
+                });
+              }
+            }
+          }
         } catch (err) {
           appendChatBubble({ sender: 'Sistem AI', text: err.message, variant: 'error' });
         } finally {
@@ -4605,6 +5286,9 @@
       hasActiveTask = false;
     });
 
+
+</script>
+  <script>
     /* =========================================================================
        9. TOMBOL AKSI CEPAT, DRAWER STAF / ANALITIK / RIWAYAT / TAMPILAN
        ========================================================================= */
@@ -4612,7 +5296,7 @@
       btn.addEventListener('click', () => {
         const action = btn.dataset.quick;
         if (action === 'proyek') {
-          document.getElementById('topWorkflowBanner').classList.remove('hidden');
+          openTopPanel('topWorkflowBanner');
           startSequentialOfficeRoutine();
           showToast('Simulasi alur kerja 5 tahap dimulai.');
         } else if (action === 'kirim_data') {
@@ -4651,7 +5335,7 @@
         movePath(admin, buildCorridorPath(admin.root.position.x, admin.root.position.z, -5.8, -3.3), -1.2, 'meeting', 'Menghadap Cecep');
       },
       () => {
-        setWorkflowStep('Tahap 2/5 · Penulis (Siti) & Gambar (Reza)');
+        setWorkflowStep('Tahap 2/5 · Penulis (Siti) & Gambar (Maya)');
         agents.forEach(sendToDesk);
       },
       () => {
@@ -4675,14 +5359,30 @@
       manualStepIdx++;
     });
 
+    function closeAllOverlaysExcept(keepId) {
+      ['inlineBoardPopover','topWorkflowBanner','staffFocusCard','infoDrawer','chatBubbleDrawer','quickSheet','agentUrlModal','glbModal'].forEach(function(id){
+        if (id === keepId) return;
+        var el = document.getElementById(id);
+        if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+      });
+      if (keepId !== 'phoneSettings' && typeof setSettingsOpen === 'function') {
+        try { setSettingsOpen(false); } catch (e) {}
+      }
+      if (keepId !== 'quickSheet' && typeof setCmdPanelOpen === 'function') {
+        try { setCmdPanelOpen(false); } catch (e) {}
+      }
+    }
+
     function openPanel(panelKey) {
-      if (activePanel === panelKey) {
+      var drawer = document.getElementById('infoDrawer');
+      if (activePanel === panelKey && drawer && !drawer.classList.contains('hidden')) {
         activePanel = null;
-        document.getElementById('infoDrawer').classList.add('hidden');
+        drawer.classList.add('hidden');
         return;
       }
+      closeAllOverlaysExcept('infoDrawer');
       activePanel = panelKey;
-      document.getElementById('infoDrawer').classList.remove('hidden');
+      if (drawer) drawer.classList.remove('hidden');
       renderDrawer();
     }
 
@@ -4710,10 +5410,46 @@
                   <div class="text-[11px] text-slate-600 truncate">${escapeHtml(a.staff.lockedRole)}</div>
                 </div>
               </div>
-              <span class="px-2 py-0.5 rounded-full ${p.active ? 'bg-emerald-600' : 'bg-slate-500'} text-white text-[10px] font-bold shrink-0">${p.active ? 'Aktif' : 'Mati'}</span>
+              <button type="button" data-toggle-staff="${a.staff.code}" aria-pressed="${p.active ? 'true' : 'false'}" class="staff-toggle-btn px-2.5 py-1 rounded-full ${p.active ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-slate-600 hover:bg-slate-500'} text-white text-[10px] font-extrabold shrink-0 cursor-pointer transition">${p.active ? 'ON' : 'OFF'}</button>
             </div>
           `;
         }).join('');
+        body.querySelectorAll('.staff-toggle-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const code = btn.dataset.toggleStaff;
+            const pack = staffPacks[code];
+            if (!pack) return;
+            const nextActive = !pack.active;
+            pack.active = nextActive;
+            if (!nextActive && Array.isArray(pack.urls)) {
+              pack.urls.forEach((u) => { u.active = false; });
+            }
+            saveStaffPack(code);
+            if (typeof updateStaffActiveBadge === 'function') updateStaffActiveBadge();
+            if (typeof updateFolderQuickStrip === 'function') updateFolderQuickStrip();
+            if (!nextActive) {
+              const anyActive = STAFF_CONFIG.some((s) => isStaffActive(s.code));
+              if (!anyActive) {
+                runtimeConfig.powerOn = false;
+                persistProfilePrefs();
+                if (typeof syncProfileHeaderUI === 'function') syncProfileHeaderUI();
+              }
+              addLog(`Jaringan ${pack.headName} (${code}) diputus (OFF).`);
+              showToast(`${pack.headName} OFF — jaringan diputus.`);
+            } else {
+              runtimeConfig.powerOn = true;
+              persistProfilePrefs();
+              if (typeof syncProfileHeaderUI === 'function') syncProfileHeaderUI();
+              addLog(`${pack.headName} (${code}) diaktifkan (ON).`);
+              showToast(`${pack.headName} ON.`);
+            }
+            if (typeof agentUrlModal !== 'undefined' && !agentUrlModal.classList.contains('hidden')) {
+              renderAgentUrlRows();
+            }
+            renderDrawer();
+          });
+        });
         body.querySelectorAll('.focus-row').forEach((el) => {
           el.addEventListener('click', () => {
             const ag = agents.find((x) => x.staff.code === el.dataset.focusId);
@@ -4902,6 +5638,9 @@
     updateClock();
     setInterval(updateClock, 1000);
 
+
+</script>
+  <script>
     /* =========================================================================
        10. ANIMASI 3D KARAKTER (KERJA, JALAN KORIDOR, MINUM KOPI & DUDUK SOFA)
        ========================================================================= */
@@ -5116,6 +5855,31 @@
        ========================================================================= */
     const GLB_STORE_KEY = 'ai_agent_cecep_glb_urls_v1';
     const gltfLoader = new THREE.GLTFLoader();
+    const GLB_SCALE_KEY = 'ai_agent_cecep_glb_scale_v1';
+
+    function getSavedGlbScales() {
+      try { return JSON.parse(localStorage.getItem(GLB_SCALE_KEY) || '{}') || {}; } catch (_) { return {}; }
+    }
+    function saveGlbScale(code, mult) {
+      const m = getSavedGlbScales();
+      if (mult) m[code] = mult; else delete m[code];
+      try { localStorage.setItem(GLB_SCALE_KEY, JSON.stringify(m)); } catch (_) {}
+    }
+    // File .glb lokal disimpan di IndexedDB agar tetap ada setelah reload
+    function glbDb(mode, action) {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open('ai_agent_cecep_glb', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('files');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('files', mode);
+          const req = action(tx.objectStore('files'));
+          tx.oncomplete = () => { db.close(); resolve(req.result); };
+          tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+        };
+      });
+    }
 
     function getSavedGlbUrls() {
       try { return JSON.parse(localStorage.getItem(GLB_STORE_KEY) || '{}') || {}; } catch (_) { return {}; }
@@ -5182,15 +5946,11 @@
       ag.glbScaleMult = Math.max(0.4, Math.min(2.5, mult));
       const model = ag.glbGroup.children[0];
       if (model && ag.glbBaseScale) {
-        const sc = ag.glbBaseScale * ag.glbScaleMult;
-        model.scale.setScalar(sc);
-        const box = new THREE.Box3().setFromObject(model);
-        const center = new THREE.Vector3();
-        box.getCenter(center);
-        model.position.x += -center.x;
-        model.position.y += -box.min.y;
-        model.position.z += -center.z;
+        const ratio = (ag.glbBaseScale * ag.glbScaleMult) / model.scale.x;
+        model.scale.multiplyScalar(ratio);
+        model.position.multiplyScalar(ratio);
       }
+      saveGlbScale(ag.staff.code, ag.glbScaleMult);
       ag.glbLabelAnchor.position.y = 1.78 * ag.glbScaleMult;
     }
 
@@ -5207,6 +5967,9 @@
       ag.bodyGroup.visible = true;
       ag.isGlb = false;
       saveGlbUrl(ag.staff.code, '');
+      ag.glbScaleMult = 1;
+      saveGlbScale(ag.staff.code, 0);
+      glbDb('readwrite', (st) => st.delete(ag.staff.code)).catch(() => {});
     }
 
     function renderGlbModalList() {
@@ -5252,6 +6015,9 @@
           applyGlbModel(ag, objUrl, (ok) => {
             if (ok) {
               saveGlbUrl(code, '');
+              glbDb('readwrite', (st) => st.put(file, code))
+                .catch(() => showToast('Model tampil, tetapi gagal disimpan di perangkat.'));
+              URL.revokeObjectURL(objUrl);
               renderGlbModalList();
               showToast(`Model ${file.name} diterapkan ke ${ag.staff.headName}.`);
             } else {
@@ -5271,6 +6037,7 @@
           applyGlbModel(ag, url, (ok) => {
             if (ok) {
               saveGlbUrl(code, url);
+              glbDb('readwrite', (st) => st.delete(code)).catch(() => {});
               renderGlbModalList();
               showToast(`Model GLB berhasil dimuat untuk ${ag.staff.headName}.`);
             } else {
@@ -5319,116 +6086,295 @@
 
     (function restoreSavedGlbs() {
       const saved = getSavedGlbUrls();
-      Object.keys(saved).forEach((code) => {
-        const ag = agents.find((a) => a.staff.code === code);
-        if (ag && saved[code]) applyGlbModel(ag, saved[code]);
+      const scales = getSavedGlbScales();
+      agents.forEach((ag) => {
+        const code = ag.staff.code;
+        if (scales[code]) ag.glbScaleMult = scales[code];
+        if (saved[code]) return applyGlbModel(ag, saved[code]);
+        glbDb('readonly', (st) => st.get(code)).then((file) => {
+          if (!file) return;
+          const url = URL.createObjectURL(file);
+          applyGlbModel(ag, url, () => URL.revokeObjectURL(url));
+        }).catch(() => {});
       });
     })();
 
     animate();
-  </script>
+
+</script>
 <style id="phoneUiStyle">
 :root{--accent:#1a73e8}
 .bg-\[\#1a73e8\]{background-color:var(--accent)!important}
 .text-\[\#1a73e8\]{color:var(--accent)!important}
 .border-\[\#1a73e8\]{border-color:var(--accent)!important}
-#quickSheet{bottom:calc(52px + env(safe-area-inset-bottom))!important;padding-top:.55rem!important;padding-bottom:.55rem!important}
+#quickSheet{
+  bottom:calc(52px + env(safe-area-inset-bottom))!important;
+  padding-top:.55rem!important;
+  padding-bottom:.65rem!important;
+  transition:opacity .2s ease,transform .2s ease;
+}
+body.settings-sheet-open #quickSheet,
+body.settings-sheet-open #chatBubbleDrawer,
+body.settings-sheet-open #infoDrawer{display:none!important}
 #compactToggleBtn{display:none!important}
-#infoDrawer,#chatBubbleDrawer{margin-bottom:52px}
-#phoneDock{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:space-around;align-items:center;padding:6px 14px calc(6px + env(safe-area-inset-bottom));background:rgba(15,23,42,.96);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.08)}
-#phoneDock button{background:none;border:0;color:#cbd5e1;-webkit-tap-highlight-color:transparent;transition:color .15s,transform .1s}
-#phoneDock button:hover{color:#ffffff}
+#infoDrawer{
+  top:auto!important;
+  left:0!important;
+  right:0!important;
+  width:100%!important;
+  bottom:calc(52px + env(safe-area-inset-bottom))!important;
+  height:40vh!important;
+  height:40dvh!important;
+  max-height:40vh!important;
+  max-height:40dvh!important;
+  border-radius:20px 20px 0 0!important;
+  margin-bottom:0!important;
+  z-index:70!important;
+}
+#chatBubbleDrawer{
+  bottom:calc(168px + env(safe-area-inset-bottom))!important;
+  z-index:46;
+}
+#phoneDock{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:space-around;align-items:center;padding:6px 14px calc(6px + env(safe-area-inset-bottom));background:rgba(15,23,42,.96);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.08)}
+#phoneDock button{position:relative;background:none;border:0;color:#cbd5e1;-webkit-tap-highlight-color:transparent;transition:color .15s,transform .1s;cursor:pointer}
+#phoneDock button:hover,#phoneDock button.dock-active{color:#38bdf8}
 #phoneDock .sq{width:36px;height:36px;display:grid;place-items:center;background:transparent!important}
 #phoneDock .sq svg{width:21px;height:21px;stroke-width:2}
 #phoneDock button:active{transform:scale(.88)}
-#phoneSettings{position:fixed;inset:0;z-index:70;background:#000;color:#f8fafc;overflow-y:auto;display:none;padding:calc(env(safe-area-inset-top,0px) + 36px) 14px 40px}
+
+/* Menu Setting 40% Layar HP */
+#phoneSettings{
+  position:fixed;
+  left:0;
+  right:0;
+  top:auto;
+  bottom:calc(52px + env(safe-area-inset-bottom));
+  height:40vh;
+  height:40dvh;
+  max-height:40vh;
+  max-height:40dvh;
+  z-index:70;
+  background:rgba(10,15,28,.97);
+  backdrop-filter:blur(16px);
+  color:#f8fafc;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  display:none;
+  border-top:1.5px solid rgba(56,189,248,.45);
+  border-radius:20px 20px 0 0;
+  box-shadow:0 -12px 32px rgba(0,0,0,.72);
+  padding:0 12px 18px;
+}
 #phoneSettings.open{display:block}
-.ps-title{font-size:26px;font-weight:700;margin:0 0 14px 4px;display:flex;align-items:center;gap:10px}
-.ps-search{display:flex;align-items:center;gap:10px;background:#252525;border-radius:999px;padding:0 18px;margin-bottom:16px}
-.ps-search svg{width:17px;height:17px;color:#8b95a5;flex:0 0 auto}
-.ps-search input{flex:1;background:none;border:0;outline:0;color:#fff;padding:12px 0;font-size:14px}
-.ps-card{background:#202020;border-radius:22px;margin-bottom:14px;overflow:hidden}
-.ps-grp{font-size:11px;font-weight:700;letter-spacing:.08em;color:#8b95a5;text-transform:uppercase;margin:0 0 6px 8px}
-.ps-item{border-bottom:1px solid #2e2e2e}.ps-item:last-child{border-bottom:0}
-.ps-row{display:flex;align-items:center;gap:14px;padding:13px 16px;font-size:15px;width:100%;text-align:left;background:none;color:inherit;border:0}
-.ps-row .ic{width:28px;height:28px;display:grid;place-items:center;flex:0 0 auto;background:transparent!important;color:#cbd5e1}
-.ps-row .ic svg{width:19px;height:19px;stroke-width:2}
-.ps-row>span:nth-child(2){flex:1}.ps-row .val{color:#8b95a5;font-size:13px}
-.ps-row .arr{color:#8b95a5;font-size:18px;transition:transform .2s}
+.ps-sticky-head{
+  position:sticky;
+  top:0;
+  z-index:5;
+  background:rgba(10,15,28,.96);
+  padding:8px 2px 6px;
+  margin:0 -2px 8px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.ps-title{font-size:16px;font-weight:800;margin:0;display:flex;align-items:center;gap:8px}
+.ps-search{display:flex;align-items:center;gap:8px;background:#1e293b;border:1px solid #334155;border-radius:999px;padding:0 14px;margin-bottom:10px}
+.ps-search svg{width:15px;height:15px;color:#8b95a5;flex:0 0 auto}
+.ps-search input{flex:1;background:none;border:0;outline:0;color:#fff;padding:8px 0;font-size:13px}
+.ps-card{background:#182032;border:1px solid rgba(255,255,255,.07);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.ps-grp{font-size:10px;font-weight:700;letter-spacing:.08em;color:#94a3b8;text-transform:uppercase;margin:0 0 4px 6px}
+.ps-item{border-bottom:1px solid rgba(255,255,255,.07)}.ps-item:last-child{border-bottom:0}
+.ps-row{display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:13.5px;width:100%;text-align:left;background:none;color:inherit;border:0;cursor:pointer}
+.ps-row:active{background:rgba(255,255,255,.06)}
+.ps-row .ic{width:24px;height:24px;display:grid;place-items:center;flex:0 0 auto;background:transparent!important;color:#cbd5e1}
+.ps-row .ic svg{width:17px;height:17px;stroke-width:2}
+.ps-row>span:nth-child(2){flex:1}.ps-row .val{color:#94a3b8;font-size:12px}
+.ps-row .arr{color:#94a3b8;font-size:16px;transition:transform .2s}
 .ps-row.open .arr{transform:rotate(90deg)}
-.ps-acc{display:none;padding:4px 14px 14px;background:#171717}
+.ps-acc{display:none;padding:6px 12px 12px;background:#0f172a;border-top:1px solid rgba(255,255,255,.05)}
 .ps-acc.open{display:block}
 #licenseGate{position:fixed;inset:0;z-index:9999;background:#0f172a;display:none;align-items:center;justify-content:center;padding:24px}
-#licenseGate .box{max-width:360px;width:100%;background:#1e293b;border-radius:24px;padding:24px;text-align:center}
+#licenseGate .box{max-width:360px;width:100%;background:#1e293b;border:1px solid rgba(56,189,248,.25);border-radius:24px;padding:24px;text-align:center;box-shadow:0 24px 48px rgba(0,0,0,.6)}
+
+.ps-profile{overflow:visible}
+.ps-profile #hdrAvatarBox{width:34px;height:34px;flex:0 0 auto;overflow:hidden}
+#accProfile{padding:8px 8px 0;border-radius:0 0 16px 16px}
+#accProfile label{font-size:11px;margin-bottom:2px}
+#accProfile input:not([type=range]),#accProfile select{padding:6px 9px}
+#accProfile .text-sm{font-size:12px}
+.ps-savebar{position:sticky;bottom:-18px;z-index:4;background:#0f172a;padding:8px 0}
+@media (max-height:500px){#phoneSettings{height:70dvh;max-height:70dvh}}
+
 </style>
 
 <nav id="phoneDock" class="ui-chrome" aria-label="Menu utama">
-  <button data-dk="cmd" aria-label="Perintah"><span class="sq"><i data-lucide="message-square"></i></span></button>
-  <button data-dk="staff" aria-label="Staf"><span class="sq"><i data-lucide="users"></i></span></button>
-  <button data-dk="cam" aria-label="Kamera"><span class="sq"><i data-lucide="camera"></i></span></button>
-  <button data-dk="hist" aria-label="Riwayat"><span class="sq"><i data-lucide="bar-chart-2"></i></span></button>
-  <button data-dk="set" aria-label="Setelan"><span class="sq"><i data-lucide="settings"></i></span></button>
+  <button type="button" data-dk="cmd" aria-label="Pesan AI &amp; Webhook"><span class="sq"><i data-lucide="message-square"></i></span><span id="cmdDockBadge" class="hidden"></span></button>
+  <button type="button" data-dk="staff" aria-label="Staf"><span class="sq"><i data-lucide="users"></i></span></button>
+  <button type="button" data-dk="hist" aria-label="Riwayat"><span class="sq"><i data-lucide="bar-chart-2"></i></span></button>
+  <button type="button" data-dk="set" aria-label="Setelan"><span class="sq"><i data-lucide="settings"></i></span></button>
 </nav>
 
-<div id="phoneSettings">
-  <h1 class="ps-title"><button id="psBack" aria-label="Kembali" style="color:#fff;display:grid;place-items:center"><i data-lucide="chevron-left" class="w-6 h-6"></i></button>Pengaturan</h1>
-  <label class="ps-search"><i data-lucide="search"></i><input id="psSearch" type="search" placeholder="Cari opsi pengaturan"></label>
-  <div class="ps-card"><div class="ps-item"><button class="ps-row" data-act="profile" style="padding:16px"><span style="width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;color:#e2e8f0;flex:0 0 auto"><i data-lucide="user" class="w-6 h-6"></i></span><span>Cecep<small style="display:block;color:#8b95a5;font-size:13px">Profil, API AI &amp; foto pemilik</small></span><span class="arr" style="margin-left:auto">›</span></button></div></div>
+<div id="phoneSettings" role="region" aria-label="Pengaturan Cepat">
+  <div class="ps-sticky-head">
+    <h1 class="ps-title">
+      <button type="button" id="psBack" aria-label="Tutup Pengaturan" style="color:#fff;display:grid;place-items:center;padding:4px;border-radius:8px;background:rgba(255,255,255,.08)">
+        <i data-lucide="chevron-down" class="w-5 h-5"></i>
+      </button>
+      Pengaturan <span style="font-size:10px;font-weight:700;color:#38bdf8;background:rgba(56,189,248,.14);padding:2px 7px;border-radius:999px">40% Layar</span>
+    </h1>
+    <button type="button" id="psFoldAllBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-300">Lipat Semua</button>
+  </div>
+
+  <label class="ps-search"><i data-lucide="search"></i><input id="psSearch" type="search" placeholder="Cari opsi pengaturan..."></label>
+
+  <div class="ps-card ps-profile"><div class="ps-item"><button type="button" class="ps-row" id="psProfileRow" data-acc="accProfile" style="padding:9px 12px"><span id="hdrAvatarBox" class="cecep-avatar">C</span><span><span id="hdrProfileName">Cecep</span><small id="hdrProfileRole" style="display:block;color:#94a3b8;font-size:11px">Manager Utama</small></span><span class="arr" style="margin-left:auto">›</span></button>
+<div class="ps-acc" id="accProfile"></div></div></div>
 
   <div class="ps-grp">Kantor 3D</div><div class="ps-card">
-<div class="ps-item"><button class="ps-row" data-acc="accCam"><span class="ic"><i data-lucide="camera"></i></span><span>Kamera</span><span class="arr">›</span></button><div class="ps-acc" id="accCam"></div></div>
-<div class="ps-item"><button class="ps-row" data-acc="accSim"><span class="ic"><i data-lucide="play"></i></span><span>Simulasi &amp; Suara</span><span class="arr">›</span></button><div class="ps-acc" id="accSim"></div></div>
-<div class="ps-item"><button class="ps-row" data-acc="accRec"><span class="ic"><i data-lucide="monitor"></i></span><span>Layar &amp; Rekam</span><span class="arr">›</span></button><div class="ps-acc" id="accRec"></div></div>
-<div class="ps-item"><button class="ps-row" data-acc="accQuick"><span class="ic"><i data-lucide="zap"></i></span><span>Aksi Cepat</span><span class="arr">›</span></button><div class="ps-acc" id="accQuick"></div></div>
-<div class="ps-item"><button class="ps-row" data-act="room3d"><span class="ic"><i data-lucide="building-2"></i></span><span>Tema Ruang 3D</span><span class="arr">›</span></button></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-acc="accCam"><span class="ic"><i data-lucide="camera"></i></span><span>Kamera</span><span class="arr">›</span></button><div class="ps-acc" id="accCam"></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-acc="accSim"><span class="ic"><i data-lucide="play"></i></span><span>Simulasi &amp; Suara</span><span class="arr">›</span></button><div class="ps-acc" id="accSim"></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-acc="accRec"><span class="ic"><i data-lucide="monitor"></i></span><span>Layar &amp; Rekam</span><span class="arr">›</span></button><div class="ps-acc" id="accRec"></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-acc="accQuick"><span class="ic"><i data-lucide="zap"></i></span><span>Aksi Cepat</span><span class="arr">›</span></button><div class="ps-acc" id="accQuick"></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-act="room3d"><span class="ic"><i data-lucide="building-2"></i></span><span>Tema Ruang 3D</span><span class="arr">›</span></button></div>
+  </div>
 
   <div class="ps-grp">Staf &amp; Operasi</div><div class="ps-card">
-<div class="ps-item"><button class="ps-row" data-acc="accStatus"><span class="ic"><i data-lucide="compass"></i></span><span>Status &amp; Langkah</span><span class="arr">›</span></button><div class="ps-acc" id="accStatus"></div></div>
-<div class="ps-item"><button class="ps-row" data-act="agents"><span class="ic"><i data-lucide="users"></i></span><span>Admin Staf &amp; URL</span><span class="arr">›</span></button></div>
-<div class="ps-item"><button class="ps-row" data-act="history"><span class="ic"><i data-lucide="history"></i></span><span>Riwayat &amp; Log</span><span class="arr">›</span></button></div>
-<div class="ps-item"><button class="ps-row" data-act="analytics"><span class="ic"><i data-lucide="trending-up"></i></span><span>Analitik &amp; Kuota</span><span class="arr">›</span></button></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-acc="accStatus"><span class="ic"><i data-lucide="compass"></i></span><span>Status &amp; Langkah</span><span class="arr">›</span></button><div class="ps-acc" id="accStatus"></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-act="agents"><span class="ic"><i data-lucide="users"></i></span><span>Admin Staf &amp; URL</span><span class="arr">›</span></button></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-act="history"><span class="ic"><i data-lucide="history"></i></span><span>Riwayat &amp; Log</span><span class="arr">›</span></button></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-act="analytics"><span class="ic"><i data-lucide="trending-up"></i></span><span>Analitik &amp; Kuota</span><span class="arr">›</span></button></div>
+  </div>
 
   <div class="ps-grp">Tampilan</div><div class="ps-card">
-<div class="ps-item"><button class="ps-row" data-acc="accColor"><span class="ic"><i data-lucide="palette"></i></span><span>Warna Aksen</span><span class="arr">›</span></button><div class="ps-acc" id="accColor"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-  <button data-th="rainbow" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white/10">Pelangi Ponsel</button>
-  <button data-th="corp" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white/10">Biru Korporat</button>
-  <button data-th="mono" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white/10">Monokrom Gelap</button>
-  <label class="px-3 py-1.5 rounded-full text-xs font-bold bg-white/10">Kustom <input id="psColor" type="color" value="#1a73e8" style="vertical-align:middle;width:22px;height:22px;border:0;background:none"></label>
-  <button data-th="reset" class="px-3 py-1.5 rounded-full text-xs font-bold bg-rose-600/80">Reset</button></div></div></div>
-<div class="ps-item"><button class="ps-row" data-act="glb"><span class="ic"><i data-lucide="box"></i></span><span>Model 3D</span><span class="arr">›</span></button></div>
-<div class="ps-item"><button class="ps-row" data-act="clean"><span class="ic"><i data-lucide="sparkles"></i></span><span>Mode Bersih</span><span class="arr">›</span></button></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-acc="accColor"><span class="ic"><i data-lucide="palette"></i></span><span>Warna Aksen</span><span class="arr">›</span></button><div class="ps-acc" id="accColor"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <button type="button" data-th="rainbow" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/10">Pelangi Ponsel</button>
+      <button type="button" data-th="corp" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/10">Biru Korporat</button>
+      <button type="button" data-th="mono" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/10">Monokrom Gelap</button>
+      <label class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/10 cursor-pointer">Kustom <input id="psColor" type="color" value="#1a73e8" style="vertical-align:middle;width:20px;height:20px;border:0;background:none"></label>
+      <button type="button" data-th="reset" class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-600/80">Reset</button></div></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-act="glb"><span class="ic"><i data-lucide="box"></i></span><span>Model 3D</span><span class="arr">›</span></button></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-act="clean"><span class="ic"><i data-lucide="sparkles"></i></span><span>Mode Bersih</span><span class="arr">›</span></button></div>
+  </div>
 
   <div class="ps-grp">Keamanan</div><div class="ps-card">
-<div class="ps-item"><div class="ps-row"><span class="ic"><i data-lucide="lock"></i></span><span>Lisensi</span><span class="val" id="psLic">—</span></div></div>
-<div class="ps-item"><button class="ps-row" data-act="lic-reset"><span class="ic"><i data-lucide="shield-off"></i></span><span>Cabut lisensi di perangkat ini</span><span class="arr">›</span></button></div></div>
+    <div class="ps-item"><div class="ps-row"><span class="ic"><i data-lucide="lock"></i></span><span>Lisensi</span><span class="val" id="psLic">—</span></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-act="lic-reset"><span class="ic"><i data-lucide="shield-off"></i></span><span>Cabut lisensi di perangkat ini</span><span class="arr">›</span></button></div>
+  </div>
 </div>
 
 <div id="licenseGate"><div class="box">
   <div style="display:grid;place-items:center;margin-bottom:8px;color:#38bdf8"><i data-lucide="lock" class="w-10 h-10"></i></div>
-  <h2 style="font-weight:800;font-size:18px;margin:8px 0">Ai Agent - Cecep</h2>
+  <h2 style="font-weight:800;font-size:18px;margin:8px 0;color:#fff">Ai Agent - Cecep</h2>
   <p style="font-size:12px;color:#94a3b8;margin-bottom:14px">Masukkan kode lisensi untuk membuka aplikasi.</p>
-  <input id="licInput" type="text" autocomplete="off" placeholder="Kode lisensi" style="width:100%;padding:12px;border-radius:12px;background:#fff;color:#0f172a;text-align:center;font-weight:700">
+  <input id="licInput" type="text" autocomplete="off" spellcheck="false" placeholder="Kode lisensi" style="width:100%;padding:12px;border-radius:12px;background:#fff;color:#0f172a;text-align:center;font-weight:700;font-size:13px">
   <p id="licErr" style="color:#fb7185;font-size:12px;min-height:18px;margin:8px 0"></p>
-  <button id="licBtn" style="width:100%;padding:12px;border-radius:12px;background:#1a73e8;color:#fff;font-weight:800">Buka Kunci</button>
+  <button type="button" id="licBtn" style="width:100%;padding:12px;border-radius:12px;background:#1a73e8;color:#fff;font-weight:800;cursor:pointer">Buka Kunci</button>
+  <button type="button" id="licClearCacheBtn" style="margin-top:10px;background:none;border:0;color:#94a3b8;font-size:11px;text-decoration:underline;cursor:pointer">Bersihkan Cache Lisensi</button>
 </div></div>
 
 <script>
 (function(){
-  /* ===== LISENSI (hanya hash, kode asli tidak disimpan di file) ===== */
-  function h53(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
-    a=Math.imul(a^(a>>>16),2246822507);a^=Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507);b^=Math.imul(a^(a>>>13),3266489909);
-    return (4294967296*(2097151&b)+(a>>>0)).toString(36);}
-  var HASHES=['7r9mq7f5wp']; /* tambahkan hash kode pembeli di sini */
+  /* ===== 1. LISENSI (DUAL HASH: H53 + PURE-JS SHA-256 OFFLINE ANTI-STUCK) ===== */
+  function h53(s){
+    let a=0xdeadbeef,b=0x41c6ce57;
+    for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
+    a=Math.imul(a^(a>>>16),2246822507);a^=Math.imul(b^(b>>>13),3266489909);
+    b=Math.imul(b^(b>>>16),2246822507);b^=Math.imul(a^(a>>>13),3266489909);
+    return (4294967296*(2097151&b)+(a>>>0)).toString(36);
+  }
+  function sha256Hex(str){
+    var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var bytes=new TextEncoder().encode(str),len=bytes.length,bitLen=len*8;
+    var padLen=(((len+8)>>6)+1)<<6,buf=new Uint8Array(padLen);
+    buf.set(bytes);buf[len]=0x80;
+    var dv=new DataView(buf.buffer);
+    dv.setUint32(padLen-8,Math.floor(bitLen/4294967296),false);
+    dv.setUint32(padLen-4,bitLen>>>0,false);
+    var W=new Uint32Array(64);
+    for(var i=0;i<padLen;i+=64){
+      for(var t=0;t<16;t++)W[t]=dv.getUint32(i+t*4,false);
+      for(var t=16;t<64;t++){
+        var s0=((W[t-15]>>>7)|(W[t-15]<<25))^((W[t-15]>>>18)|(W[t-15]<<14))^(W[t-15]>>>3);
+        var s1=((W[t-2]>>>17)|(W[t-2]<<15))^((W[t-2]>>>19)|(W[t-2]<<13))^(W[t-2]>>>10);
+        W[t]=(W[t-16]+s0+W[t-7]+s1)>>>0;
+      }
+      var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+      for(var t=0;t<64;t++){
+        var S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));
+        var ch=(e&f)^(~e&g);
+        var temp1=(h+S1+ch+K[t]+W[t])>>>0;
+        var S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));
+        var maj=(a&b)^(a&c)^(b&c);
+        var temp2=(S0+maj)>>>0;
+        h=g;g=f;f=e;e=(d+temp1)>>>0;d=c;c=b;b=a;a=(temp1+temp2)>>>0;
+      }
+      H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;
+      H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0;
+    }
+    return Array.from(H).map(function(v){return ('00000000'+v.toString(16)).slice(-8);}).join('');
+  }
+
+  var HASHES=['7r9mq7f5wp'];
+  var SHA256_HASHES=[
+    '960e5c663bfd870c4065ff14ef37a96cc9d72078a33e19b819baee362c9862c6'
+  ];
   var LK='ai_agent_cecep_lic_v1', gate=document.getElementById('licenseGate');
   function norm(v){return String(v||'').trim().toUpperCase();}
-  function licOk(){try{return HASHES.indexOf(localStorage.getItem(LK))>-1;}catch(e){return false;}}
-  function refreshLic(){gate.style.display=licOk()?'none':'flex';var l=document.getElementById('psLic');if(l)l.textContent=licOk()?'Aktif':'Belum aktif';}
-  document.getElementById('licBtn').onclick=function(){var h=h53(norm(document.getElementById('licInput').value));
-    if(HASHES.indexOf(h)>-1){try{localStorage.setItem(LK,h);}catch(e){}document.getElementById('licErr').textContent='';refreshLic();}
-    else document.getElementById('licErr').textContent='Kode tidak valid.';};
+  function isHashValid(val){
+    if(!val)return false;
+    var low=String(val).trim().toLowerCase();
+    return HASHES.indexOf(low)>-1 || SHA256_HASHES.indexOf(low)>-1;
+  }
+  function licOk(){
+    try{return isHashValid(localStorage.getItem(LK));}catch(e){return false;}
+  }
+  function refreshLic(){
+    var ok=licOk();
+    gate.style.display=ok?'none':'flex';
+    var l=document.getElementById('psLic');
+    if(l)l.textContent=ok?'Aktif':'Belum aktif';
+  }
+  document.getElementById('licBtn').onclick=function(){
+    var raw=document.getElementById('licInput').value;
+    var clean=norm(raw);
+    if(!clean){
+      document.getElementById('licErr').textContent='Masukkan kode lisensi terlebih dahulu.';
+      return;
+    }
+    var hLegacy=h53(clean);
+    var hSha=sha256Hex(clean);
+    var matchedHash='';
+    if(HASHES.indexOf(hLegacy)>-1) matchedHash=hLegacy;
+    else if(SHA256_HASHES.indexOf(hSha)>-1) matchedHash=hSha;
+
+    if(matchedHash){
+      try{localStorage.setItem(LK,matchedHash);}catch(e){}
+      document.getElementById('licErr').textContent='';
+      document.getElementById('licInput').value='';
+      refreshLic();
+    }else{
+      document.getElementById('licErr').textContent='Kode lisensi tidak valid. Periksa kembali kode Anda.';
+    }
+  };
+  document.getElementById('licClearCacheBtn').onclick=function(){
+    try{localStorage.removeItem(LK);}catch(e){}
+    document.getElementById('licInput').value='';
+    document.getElementById('licErr').textContent='Cache lisensi dibersihkan.';
+    refreshLic();
+  };
   document.getElementById('licInput').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('licBtn').click();});
 
-  /* ===== TEMA WARNA ===== */
+  /* ===== 2. TEMA WARNA ===== */
   var TK='ai_agent_cecep_theme_v1', root=document.documentElement;
   var TH={rainbow:'#1a73e8',corp:'#0b3d91',mono:'#475569'};
   function applyTheme(t){var c=TH[t]||t; if(t==='reset'){c=TH.rainbow;t='rainbow';}
@@ -5439,68 +6385,270 @@
   document.getElementById('psColor').oninput=function(e){applyTheme(e.target.value);};
   var saved='rainbow';try{saved=localStorage.getItem(TK)||'rainbow';}catch(e){}applyTheme(saved);
 
-  /* ===== DOCK & SETELAN ===== */
+  /* ===== 3. KONTROL MENU PESAN DOCK, MENU 40%, & KARTU LIPATAN OTOMATIS ===== */
   var ps=document.getElementById('phoneSettings');
-  function click(sel){var e=document.querySelector(sel);if(e)e.click();}
-  function closeDrawer(){var d=document.getElementById('infoDrawer');if(d&&!d.classList.contains('hidden'))click('#closeDrawerBtn');}
-  function showPanel(p){ps.classList.remove('open');closeDrawer();click('[data-panel="'+p+'"]');}
+  var qs=document.getElementById('quickSheet');
+  var chatDrawer=document.getElementById('chatBubbleDrawer');
+
+  function setCmdPanelOpen(open){if(open){var d=document.getElementById('infoDrawer');if(d)d.classList.add('hidden');if(typeof activePanel!=='undefined')activePanel=null;}
+    if(!qs)return;
+    qs.classList.toggle('hidden',!open);
+    var cmdBtn=document.querySelector('[data-dk="cmd"]');
+    if(cmdBtn)cmdBtn.classList.toggle('dock-active',!!open);
+    if(!open && chatDrawer){
+      chatDrawer.classList.add('hidden');
+      if(typeof bubbleCounter!=='undefined' && bubbleCounter>0 && typeof setLampState==='function'){
+        setLampState('red_medium');
+      }
+    }
+  }
+
+  function setSettingsOpen(open){
+    ps.classList.toggle('open',!!open);
+    document.body.classList.toggle('settings-sheet-open',!!open);
+    var setBtn=document.querySelector('[data-dk="set"]');
+    if(setBtn)setBtn.classList.toggle('dock-active',!!open);
+  }
+
+  function tutupKartuLipatanPengaturan(){
+    ps.querySelectorAll('.ps-acc.open').forEach(function(el){el.classList.remove('open');});
+    ps.querySelectorAll('.ps-row.open').forEach(function(btn){btn.classList.remove('open');});
+  }
+
+  function tutupKartuLipatanStaf(){
+    if(typeof expandedCardCode!=='undefined'&&expandedCardCode){
+      expandedCardCode='';
+      if(typeof renderAgentUrlRows==='function')renderAgentUrlRows();
+    }
+    var rows=document.getElementById('agentUrlRows');
+    if(rows)rows.querySelectorAll('details[open]').forEach(function(d){d.removeAttribute('open');});
+  }
+
+  function tutupSemuaKartuLipatan(tutupPanelUtama){
+    tutupKartuLipatanPengaturan();
+    tutupKartuLipatanStaf();
+
+    var qaBody=document.getElementById('quickActionsFoldBody');
+    var qaBtn=document.getElementById('toggleQuickActionsFoldBtn');
+    if(qaBody&&!qaBody.closest('#accQuick')){qaBody.classList.add('hidden');if(qaBtn)qaBtn.textContent='Buka ▼';}
+
+    var catBody=document.getElementById('categoriesFoldBody');
+    var catBtn=document.getElementById('toggleCategoriesFoldBtn');
+    if(catBody){catBody.classList.add('hidden');if(catBtn)catBtn.textContent='Buka ▼';}
+
+    if(typeof setSheet==='function')setSheet(false);
+
+    if(tutupPanelUtama){
+      setSettingsOpen(false);
+      setCmdPanelOpen(false);
+      ['agentUrlModal','inlineBoardPopover','staffFocusCard','infoDrawer','chatBubbleDrawer'].forEach(function(id){
+        var el=document.getElementById(id);
+        if(el)el.classList.add('hidden');
+      });
+      var glb=document.getElementById('glbModal');
+      if(glb){glb.classList.add('hidden');glb.classList.remove('flex');}
+      if(typeof activePanel!=='undefined')activePanel=null;
+    }
+  }
+
+  function clickBtn(sel){var e=document.querySelector(sel);if(e)e.click();}
+  function showPanel(p){
+    setSettingsOpen(false);
+    setCmdPanelOpen(false);
+    var d=document.getElementById('infoDrawer');
+    if(typeof activePanel!=='undefined'&&activePanel===p&&d&&!d.classList.contains('hidden'))return;
+    if(d&&!d.classList.contains('hidden'))clickBtn('#closeDrawerBtn');
+    clickBtn('[data-panel="'+p+'"]');
+  }
+
   function openSettingsAccordion(accId){
-    ps.classList.add('open');
+    setCmdPanelOpen(false);
+    setSettingsOpen(true);
+    tutupKartuLipatanPengaturan();
     var btn=ps.querySelector('[data-acc="'+accId+'"]');
     var acc=document.getElementById(accId);
-    if(acc&&!acc.classList.contains('open')){
-      acc.classList.add('open');
-      if(btn)btn.classList.add('open');
+    if(acc)acc.classList.add('open');
+    if(btn){
+      btn.classList.add('open');
+      setTimeout(function(){btn.scrollIntoView({behavior:'smooth',block:'nearest'});},40);
     }
-    if(btn)btn.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
+
   var DK={
-    cmd:function(){ps.classList.remove('open');var i=document.getElementById('commandInput');if(i)i.focus();click('#toggleChatDrawerBtn');},
+    cmd:function(){
+      setSettingsOpen(false);
+      var willOpen=qs?qs.classList.contains('hidden'):true;
+      setCmdPanelOpen(willOpen);
+      if(willOpen){
+        if(chatDrawer && typeof bubbleCounter!=='undefined' && bubbleCounter>0){
+          chatDrawer.classList.remove('hidden');
+          if(typeof setLampState==='function')setLampState('green');
+        }
+        var i=document.getElementById('commandInput');
+        if(i)setTimeout(function(){i.focus();},40);
+      }
+    },
     staff:function(){showPanel('workspace');},
-    cam:function(){openSettingsAccordion('accCam');},
     hist:function(){showPanel('projects');},
-    set:function(){ps.classList.add('open');}
+    set:function(){
+      setCmdPanelOpen(false);
+      var willOpen=!ps.classList.contains('open');
+      if(!willOpen)tutupKartuLipatanPengaturan();
+      setSettingsOpen(willOpen);
+    }
   };
-  document.querySelectorAll('[data-dk]').forEach(function(b){b.onclick=function(){DK[b.dataset.dk]();};});
-  document.getElementById('psBack').onclick=function(){ps.classList.remove('open');};
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ps.classList.contains('open'))ps.classList.remove('open');});
+  document.querySelectorAll('[data-dk]').forEach(function(b){
+    b.onclick=function(){if(DK[b.dataset.dk])DK[b.dataset.dk]();};
+  });
+
+  var closeCmdBtn=document.getElementById('closeCmdPanelBtn');
+  if(closeCmdBtn)closeCmdBtn.onclick=function(){setCmdPanelOpen(false);};
+
+  document.getElementById('psBack').onclick=function(){
+    tutupKartuLipatanPengaturan();
+    setSettingsOpen(false);
+  };
+  document.getElementById('psFoldAllBtn').onclick=function(){
+    tutupKartuLipatanPengaturan();
+  };
+
+  ['closeAgentUrlSettings','closeAgentUrlSettingsBottom'].forEach(function(id){
+    var b=document.getElementById(id);
+    if(b)b.addEventListener('click',tutupKartuLipatanStaf);
+  });
+  var agentModal=document.getElementById('agentUrlModal');
+  if(agentModal){
+    agentModal.addEventListener('click',function(e){
+      if(e.target===agentModal){
+        tutupKartuLipatanStaf();
+        agentModal.classList.add('hidden');
+      }
+    });
+  }
+
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){
+      if(ps.classList.contains('open')){
+        tutupKartuLipatanPengaturan();
+        setSettingsOpen(false);
+      }else if(qs && !qs.classList.contains('hidden')){
+        setCmdPanelOpen(false);
+      }
+    }
+  });
+
   var ACT={
-    profile:function(){ps.classList.remove('open');if(typeof openProfileModal==='function')openProfileModal();},
-    agents:function(){ps.classList.remove('open');click('#openAgentUrlSettings');},
+    agents:function(){setSettingsOpen(false);tutupKartuLipatanStaf();clickBtn('#openAgentUrlSettings');},
     history:function(){showPanel('projects');},
     room3d:function(){showPanel('settings');},
     analytics:function(){showPanel('analytics');},
-    glb:function(){ps.classList.remove('open');click('#glbModalBtn');},
-    clean:function(){ps.classList.remove('open');click('#cleanModeBtn');},
+    glb:function(){setSettingsOpen(false);clickBtn('#glbModalBtn');},
+    clean:function(){setSettingsOpen(false);clickBtn('#cleanModeBtn');},
     'lic-reset':function(){try{localStorage.removeItem(LK);}catch(e){}refreshLic();}
   };
-  ps.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){ACT[b.dataset.act]();};});
+  ps.querySelectorAll('[data-act]').forEach(function(b){
+    b.onclick=function(){if(ACT[b.dataset.act])ACT[b.dataset.act]();};
+  });
+
+  function mv(id,to){
+    var e=document.getElementById(id),h=document.getElementById(to);
+    if(!e||!h)return;
+    e.classList.remove('hidden');
+    e.style.display='';
+    e.style.marginBottom='0';
+    h.appendChild(e);
+  }
+  mv('profileForm','accProfile');
+  document.getElementById('psProfileRow').addEventListener('click',isiFormProfil);
+  syncProfileHeaderUI();
+  mv('stab-cam','accCam');
+  mv('stab-sim','accSim');
+  mv('stab-rec','accRec');
+  mv('quickActionsFoldBody','accQuick');
+  mv('sheetStatusRow','accStatus');
+  mv('sheetStepRow','accStatus');
+
+  var sm=document.getElementById('sheetMore');if(sm)sm.style.display='none';
+
+  ps.querySelectorAll('[data-acc]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var targetId=b.dataset.acc;
+      var a=document.getElementById(targetId);
+      if(!a)return;
+      var willOpen=!a.classList.contains('open');
+      tutupKartuLipatanPengaturan();
+      if(willOpen){
+        a.classList.add('open');
+        b.classList.add('open');
+      }
+    });
+  });
+
+  document.getElementById('psSearch').oninput=function(e){
+    var q=e.target.value.toLowerCase().trim();
+    ps.querySelectorAll('.ps-item').forEach(function(r){
+      r.style.display=(!q||r.textContent.toLowerCase().indexOf(q)>-1)?'':'none';
+    });
+    ps.querySelectorAll('.ps-card').forEach(function(c){
+      var v=c.querySelector('.ps-item:not([style*="none"])');
+      c.style.display=v?'':'none';
+    });
+  };
+
+  ps.addEventListener('click',function(e){
+    if(e.target.closest('.quick-cmd-btn,#nextStepBtn,#winCompactBtn,#winMaxBtn,#cleanModeBtn,#glbModalBtn')){
+      setTimeout(function(){
+        tutupKartuLipatanPengaturan();
+        setSettingsOpen(false);
+      },0);
+    }
+  });
+
+  function tutupPapanSaatKeluar(){
+    tutupSemuaKartuLipatan(true);
+    ['topWorkflowBanner','glbModal'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el){el.classList.add('hidden');el.classList.remove('flex');}
+    });
+  }
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden)tutupPapanSaatKeluar();
+  });
+  window.addEventListener('pagehide',tutupPapanSaatKeluar);
+  window.addEventListener('beforeunload',tutupPapanSaatKeluar);
+
+  var blurCloseTimer=null;
+  window.addEventListener('blur',function(){
+    clearTimeout(blurCloseTimer);
+    blurCloseTimer=setTimeout(function(){
+      if(document.hidden||!document.hasFocus()){
+        var activeEl=document.activeElement;
+        var isNativePicker=activeEl&&(activeEl.tagName==='SELECT'||(activeEl.tagName==='INPUT'&&(activeEl.type==='color'||activeEl.type==='file')));
+        if(!isNativePicker)tutupSemuaKartuLipatan(true);
+      }
+    },2500);
+  });
+  window.addEventListener('focus',function(){clearTimeout(blurCloseTimer);});
+
+  var idleTimer=null;
+  function resetIdleFoldTimer(){
+    clearTimeout(idleTimer);
+    idleTimer=setTimeout(function(){
+      var activeEl=document.activeElement;
+      var isTyping=activeEl&&/INPUT|TEXTAREA|SELECT/.test(activeEl.tagName);
+      if(!isTyping)tutupSemuaKartuLipatan(true);
+    },45000);
+  }
+  ['pointerdown','keydown','touchstart'].forEach(function(evt){
+    document.addEventListener(evt,resetIdleFoldTimer,{passive:true});
+  });
+
+  tutupSemuaKartuLipatan(true);
+  resetIdleFoldTimer();
   refreshLic();
   if(window.lucide)lucide.createIcons();
 })();
-</script>
 
-<script>
-(function(){
-  var ps=document.getElementById('phoneSettings');
-  function mv(id,to){var e=document.getElementById(id),h=document.getElementById(to);if(!e||!h)return;e.classList.remove('hidden');e.style.marginBottom='0';h.appendChild(e);}
-  mv('stab-cam','accCam');mv('stab-sim','accSim');mv('stab-rec','accRec');
-  mv('quickActionsFoldBody','accQuick');mv('sheetStatusRow','accStatus');mv('sheetStepRow','accStatus');
-  var sm=document.getElementById('sheetMore');if(sm)sm.style.display='none';
-  var h=document.getElementById('sheetHandle');if(h)h.style.display='none';
-  var mf=document.getElementById('modeButtonsFoldArea');if(mf)mf.classList.remove('hidden');
-  var mt=document.getElementById('toggleModeFoldBtn');if(mt)mt.style.display='none';
-  var fs=document.getElementById('folderQuickStrip');if(fs)fs.style.display='none';
-  ps.querySelectorAll('[data-acc]').forEach(function(b){b.addEventListener('click',function(){
-    var a=document.getElementById(b.dataset.acc),o=!a.classList.contains('open');
-    a.classList.toggle('open',o);b.classList.toggle('open',o);});});
-  document.getElementById('psSearch').oninput=function(e){var q=e.target.value.toLowerCase();
-    ps.querySelectorAll('.ps-item').forEach(function(r){r.style.display=(!q||r.textContent.toLowerCase().indexOf(q)>-1)?'':'none';});
-    ps.querySelectorAll('.ps-card').forEach(function(c){var v=c.querySelector('.ps-item:not([style*="none"])');c.style.display=v?'':'none';});};
-  ps.addEventListener('click',function(e){
-    if(e.target.closest('.quick-cmd-btn,#nextStepBtn,#winCompactBtn,#winMaxBtn,#cleanModeBtn'))
-      setTimeout(function(){ps.classList.remove('open');},0);});
-})();
 </script>
 
 </body>
