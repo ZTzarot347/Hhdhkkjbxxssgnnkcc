@@ -1734,9 +1734,11 @@
 
     // 2. LEVEL 2: INSTRUKSI PENUH (Dimuat HANYA saat skill dipilih)
     const AGENT_SKILLS_L2 = {
-      "ainun-sosmed": `Peran: Ainun, spesialis konten Facebook Page.
-Tugas: Tulis caption singkat, menarik, berbahasa Indonesia natural, maksimal 3 hashtag relevan.
-Aturan: Jangan langsung mengirim ke webhook. Tampilkan pratinjau draf untuk persetujuan manual user.`,
+      "ainun-sosmed": `Peran: Ainun, spesialis konten Facebook Page cecepshoptrip.
+ATURAN RESPON (ANTI-TANYA): Jika topik sudah ada, LANGSUNG tulis draf. Jangan bertanya. Info kurang: pakai default (nada hangat-reflektif, bahasa Indonesia santai, pembaca umum 20-45 tahun). Jangan menulis kalimat pembuka atau penutup.
+KUALITAS CAPTION: hook 1 kalimat maks 100 karakter (pertanyaan, kontras, atau pengakuan jujur). Isi 2-4 kalimat utuh, 1 ide, ada gambaran konkret, akhiri 1 ajakan komentar yang mudah dijawab. Hashtag tepat 5: 2 luas, 2 niche, 1 branded (#cecepshoptrip), tanpa spasi di dalam tag.
+LARANGAN di hook/isi: tanda **, kata "Pratinjau", "Judul Hook", "Isi Caption", "Draf".
+Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetujuan manual user.`,
 
       "siti-penulis": `Peran: Siti, Penulis Konten & Pencatat Google Sheets.
 Tugas: Buat ide konten, kerangka naskah singkat, dan poin siap salin ke Google Sheets.
@@ -1763,7 +1765,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
 
     // 3. LEVEL 3: RESOURCE / TEMPLAT TAMBAHAN (Dimuat jika diminta)
     const AGENT_RESOURCES_L3 = {
-      "ainun-sosmed": `\n[FORMAT OUTPUT WAJIB]\nJudul Hook:\nIsi Caption:\nHashtag:\nStatus: MENUNGGU_PERSETUJUAN_MANUAL\nJangan menulis kalimat pembuka atau penutup di luar format ini.`,
+      "ainun-sosmed": `\n[FORMAT OUTPUT WAJIB]\nBalas HANYA JSON valid, tanpa markdown dan tanpa blok kode:\n{"hook":"...","isi":"...","hashtag":["#a","#b","#c","#d","#cecepshoptrip"]}`,
       "siti-penulis": `\n[FORMAT SHEETS]\nKolom: Tanggal | Judul Ide | Hook | Isi Naskah Singkat | CTA`,
       "riset-pasar": `\n[FORMAT TABEL]\nGunakan kolom: Aspek | Temuan | Jenis (Fakta/Asumsi) | Rekomendasi`,
       "maya-gambar": `\n[FORMAT PROMPT GAMBAR]\nSubjek Utama:\nGaya & Warna:\nKomposisi & Rasio:\nPrompt Siap Pakai:`,
@@ -1792,6 +1794,106 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
     }
 
     // 4. ROUTER PROGRESSIVE DISCLOSURE (Hemat Kuota + Kill-Switch)
+    /* =========================================================================
+       MODUL AINUN: caption bagus + hashtag, anti-label-bocor, validasi, auto-perbaiki
+       Mengapa di kode: kepatuhan model tidak bisa dijamin, jadi hasil selalu
+       dibersihkan dan dicek sebelum tombol "Setujui & Kirim" bisa dipakai.
+       ========================================================================= */
+    const AINUN_BRAND_TAG = '#cecepshoptrip';
+    const AINUN_TAG_CADANGAN = ['#motivasihariini', '#kataindah', '#renungan', '#semangatpagi'];
+    const AINUN_MAX_TRY = 3;
+    const AINUN_LEAK_RE = /\*\*|pratinjau\s+draf|judul\s+hook|isi\s+caption|^\s*draf\s*:/im;
+
+    function ainunExtractJson(raw) {
+      const s = String(raw || '').replace(/```(?:json)?/gi, '');
+      const a = s.indexOf('{'); const b = s.lastIndexOf('}');
+      if (a === -1 || b <= a) return null;
+      try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+    }
+    function ainunClean(t) {
+      return String(t || '')
+        .replace(/\*\*/g, '')
+        .replace(/(pratinjau\s+draf\s+facebook|judul\s+hook|isi\s+caption)\s*:?/gi, '')
+        .replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' ').trim();
+    }
+    function ainunNormTags(list) {
+      const set = new Set();
+      (Array.isArray(list) ? list : []).forEach((t) => {
+        const core = String(t).replace(/[#\s]/g, '').replace(/[^\p{L}\p{N}_]/gu, '');
+        if (core.length >= 2) set.add('#' + core.toLowerCase());
+      });
+      return Array.from(set);
+    }
+    function ainunCompleteTags(tags) {
+      const out = tags.filter((t) => t !== AINUN_BRAND_TAG);
+      AINUN_TAG_CADANGAN.forEach((c) => { if (out.length < 4 && out.indexOf(c) === -1) out.push(c); });
+      return out.slice(0, 4).concat([AINUN_BRAND_TAG]);
+    }
+    function ainunTrimBody(body) {
+      let t = String(body || '').replace(/(\.{3}|…)\s*$/, '').trim();
+      if (t && !/[.!?"”]$/.test(t)) {
+        const i = Math.max(t.lastIndexOf('.'), t.lastIndexOf('!'), t.lastIndexOf('?'));
+        if (i > 0) t = t.slice(0, i + 1);
+      }
+      return t;
+    }
+    /* Pemeriksaan keras: dipakai juga untuk mengunci tombol Setujui saat teks diedit manual */
+    function ainunHardCheck(teks) {
+      const m = []; const t = String(teks || '');
+      if (!t.trim()) m.push('caption kosong');
+      if (AINUN_LEAK_RE.test(t)) m.push('label template bocor');
+      if ((t.match(/#[\p{L}\p{N}_]{2,}/gu) || []).length < 3) m.push('hashtag kurang dari 3');
+      return m;
+    }
+    /* Pemeriksaan mutu: dipakai untuk memicu perbaikan otomatis oleh AI */
+    function ainunQualityCheck(teks) {
+      const m = ainunHardCheck(teks);
+      const body = String(teks || '').replace(/(\s*#[\p{L}\p{N}_]+)+\s*$/u, '').trim();
+      if (body.length < 100) m.push('terlalu pendek');
+      if (body && !/[.!?"”]$/.test(body)) m.push('isi tampak terpotong');
+      if (body.length > 800) m.push('terlalu panjang');
+      if (!/\?|komen|ceritakan|bagikan|setuju|tag\b|ajak/i.test(body)) m.push('tidak ada ajakan interaksi');
+      return m;
+    }
+    function ainunFromJson(j) {
+      const hook = ainunClean(j.hook);
+      const isi = ainunTrimBody(ainunClean(j.isi));
+      const tags = ainunCompleteTags(ainunNormTags(j.hashtag));
+      return (hook + '\n\n' + isi + '\n\n' + tags.join(' ')).trim();
+    }
+    /* Teks biasa (bukan JSON): bersihkan label, pastikan hashtag lengkap */
+    function sanitizeSocialCaption(raw) {
+      let t = ainunClean(String(raw || '').replace(/\r/g, ''));
+      const found = t.match(/#[\p{L}\p{N}_]{2,}/gu) || [];
+      const body = ainunTrimBody(t.replace(/(\s*#[\p{L}\p{N}_]+)+\s*$/u, '').replace(/^\s*(hashtag|status)\s*:.*$/gim, '').trim());
+      return (body + '\n\n' + ainunCompleteTags(ainunNormTags(found)).join(' ')).trim();
+    }
+    /* Satu panggilan awal + maksimal 2 perbaikan otomatis. Tidak pernah bertanya balik ke pemilik. */
+    async function generateSocialPost(userPrompt, systemPrompt) {
+      let umpan = ''; let terakhir = ''; let masalah = [];
+      for (let i = 1; i <= AINUN_MAX_TRY; i++) {
+        const mentah = await callConfiguredAI('Topik: ' + userPrompt + umpan, systemPrompt, 'SOS');
+        const j = ainunExtractJson(mentah);
+        terakhir = j ? ainunFromJson(j) : sanitizeSocialCaption(mentah);
+        masalah = ainunQualityCheck(terakhir);
+        if (!masalah.length) return { teks: terakhir, valid: true, masalah: [], percobaan: i };
+        umpan = '\n\nPerbaiki: ' + masalah.join('; ') + '. Balas JSON saja.';
+      }
+      return { teks: terakhir, valid: !ainunHardCheck(terakhir).length, masalah, percobaan: AINUN_MAX_TRY };
+    }
+    /* Pasang penguncian tombol Setujui: aktif hanya jika teks lolos pemeriksaan keras */
+    function bindSocialApprovalGuard(editArea, approveBtn, statusEl) {
+      if (!editArea || !approveBtn) return;
+      const apply = () => {
+        const m = ainunHardCheck(editArea.value);
+        approveBtn.disabled = m.length > 0;
+        approveBtn.style.opacity = m.length ? '0.5' : '';
+        if (statusEl) statusEl.textContent = m.length ? ('Belum bisa dikirim: ' + m.join(', ') + '.') : '';
+      };
+      editArea.addEventListener('input', apply);
+      apply();
+    }
+
     function buildProgressivePrompt(userPrompt, appConfig = {}) {
       const masterSwitch = appConfig.apiMasterSwitch !== undefined
         ? Boolean(appConfig.apiMasterSwitch)
@@ -1843,7 +1945,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         "format", "tabel", "template", "draf", "post", "riset",
         "naskah", "sheets", "prompt", "storyboard", "scene"
       ].some(k => text.includes(k));
-      if (needsTemplate && AGENT_RESOURCES_L3[matchedSkill.id]) {
+      if ((needsTemplate || matchedSkill.id === "ainun-sosmed") && AGENT_RESOURCES_L3[matchedSkill.id]) {
         finalSystemPrompt += AGENT_RESOURCES_L3[matchedSkill.id];
       }
 
@@ -1892,7 +1994,13 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
 
       try {
         // Satu jalur untuk semua penyedia (tetap Single-Attempt)
-        const replyText = await callConfiguredAI(userPrompt, route.systemPrompt, route.staffCode || 'ADM');
+        let replyText; let socialMeta = null;
+        if (route.skillId === 'ainun-sosmed') {
+          socialMeta = await generateSocialPost(userPrompt, route.systemPrompt);
+          replyText = socialMeta.teks;
+        } else {
+          replyText = await callConfiguredAI(userPrompt, route.systemPrompt, route.staffCode || 'ADM');
+        }
 
         return {
           status: "SUCCESS",
@@ -5029,6 +5137,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
 
     /* Hemat token: batas keluaran + aturan singkat untuk semua penyedia */
     const AI_MAX_OUT_TOKENS = 400;
+    const AI_MAX_OUT_SOCIAL = 1500; /* caption + hashtag + ruang berpikir model */
     const AI_LENGTH_RULE = '[ATURAN PANJANG] Jawab ringkas, maksimal 80 kata, tanpa tabel dan tanpa pembuka/penutup, kecuali pengguna secara eksplisit meminta jawaban panjang atau tabel.';
 
     /* Pilihan cepat model: mengisi kolom nama model; Flash Lite otomatis memilih penyedia Gemini */
@@ -5057,7 +5166,9 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         throw new Error('API Key belum diisi. Buka Pengaturan, kartu Cecep, untuk menempel API Key.');
       }
       const provider = runtimeConfig.aiProvider || 'gemini';
-      const sysText = (systemInstruction ? systemInstruction + '\n\n' : '') + AI_LENGTH_RULE;
+      const isSocial = owner === 'SOS';
+      const maxOut = isSocial ? AI_MAX_OUT_SOCIAL : AI_MAX_OUT_TOKENS;
+      const sysText = (systemInstruction ? systemInstruction + '\n\n' : '') + (isSocial ? '' : AI_LENGTH_RULE);
       const customModel = (runtimeConfig.aiModel || '').trim();
 
       const controller = trackNet(new AbortController(), owner);
@@ -5071,7 +5182,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
           const body = {
             systemInstruction: { parts: [{ text: sysText }] },
             contents: [{ role: 'user', parts: [{ text: promptText }] }],
-            generationConfig: { maxOutputTokens: AI_MAX_OUT_TOKENS }
+            generationConfig: { maxOutputTokens: maxOut }
           };
           const res = await fetch(url, {
             method: 'POST',
@@ -5096,7 +5207,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
             },
             body: JSON.stringify({
               model,
-              max_tokens: AI_MAX_OUT_TOKENS,
+              max_tokens: maxOut,
               system: sysText,
               messages: [{ role: 'user', content: promptText }]
             }),
@@ -5124,7 +5235,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + key
           },
-          body: JSON.stringify({ model: customModel || cfg.model, messages, max_tokens: AI_MAX_OUT_TOKENS }),
+          body: JSON.stringify({ model: customModel || cfg.model, messages, max_tokens: maxOut }),
           signal: controller.signal
         });
         const data = await res.json();
@@ -5293,7 +5404,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       }
 
       const taskName = staff.isSocialFolderAgent ? 'posting_facebook' : `tugas_${staff.code.toLowerCase()}`;
-      const postable = staff.isSocialFolderAgent ? extractPostableCaption(approvedCaption) : approvedCaption;
+      const postable = staff.isSocialFolderAgent ? sanitizeSocialCaption(extractPostableCaption(approvedCaption)) : approvedCaption;
       if (!postable.trim()) {
         const msg = 'Caption kosong setelah dibersihkan. Make tidak dipanggil.';
         appendChatBubble({ sender: pack.headName, text: msg, variant: 'error' });
@@ -5401,7 +5512,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
             apiKey: runtimeConfig.aiApiKey
           });
           if (prog.blocked) throw new Error(prog.reason);
-          draftText = await callConfiguredAI(userIdea, prog.systemPrompt, staff.code);
+          draftText = (await generateSocialPost(userIdea, prog.systemPrompt)).teks;
         } catch (err) {
           appendChatBubble({ sender: 'Admin AI', roleTag: `#${cmdId}`, text: `Gagal membuat draf AI: ${err.message}`, variant: 'error' });
           return;
@@ -5425,6 +5536,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       const appBtn = bubbleEl.querySelector(`#${approveBtnId}`);
       const rejBtn = bubbleEl.querySelector(`#${rejectBtnId}`);
       const editArea = bubbleEl.querySelector('.draft-edit-area');
+      if (staff.isSocialFolderAgent) bindSocialApprovalGuard(editArea, appBtn, null);
 
       appBtn.addEventListener('click', () => {
         const finalEditedCaption = editArea ? editArea.value.trim() : draftText;
@@ -5716,6 +5828,8 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
 
     // Persetujuan eksplisit sebelum tugas percakapan diteruskan ke staf.
     let approvedChatTask = null;
+    /* false = tugas langsung dikerjakan tanpa tanya ringkasan. Publikasi tetap wajib lewat tombol Setujui & Kirim. */
+    const CHAT_CONFIRM_BEFORE_TASK = false;
 
     async function requestChatTaskConfirmation(raw) {
       const cmdId = generateCommandId();
@@ -5781,7 +5895,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
           hasActiveTask = false;
           return;
         }
-        if (approvedChatTask !== raw) {
+        if (CHAT_CONFIRM_BEFORE_TASK && approvedChatTask !== raw) {
           try { await requestChatTaskConfirmation(raw); }
           finally { hasActiveTask = false; }
           return;
@@ -5838,6 +5952,10 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
               const rejectBtn = bubbleEl.querySelector(`#${rejectHookId}`);
               const folderSel = bubbleEl.querySelector(`#${folderSelId}`);
               const editArea = bubbleEl.querySelector('.draft-edit-area');
+              const guardStatus = document.createElement('div');
+              guardStatus.className = 'publication-status text-[10px] text-amber-300 font-bold pt-1';
+              bubbleEl.appendChild(guardStatus);
+              bindSocialApprovalGuard(editArea, hookBtn, guardStatus);
               if (hookBtn) {
                 hookBtn.addEventListener('click', () => {
                   const captionToSend = editArea ? editArea.value.trim() : res.output;
