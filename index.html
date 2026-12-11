@@ -5928,13 +5928,20 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
             const approveHookId = `approveHook_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
             const folderSelId = `folderSel_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
             const rejectHookId = `rejectHook_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+            /* Pilihan folder mengikuti perintah (folder X) atau folder aktif pertama, bukan selalu A */
+            const sosPackForSel = staffPacks['SOS'];
+            const detectedFolderForSel = detectFolderFromText(raw);
+            const firstActiveEntry = (sosPackForSel.urls || []).find((u) => u.active);
+            const defaultFolderForSel = (detectedFolderForSel || (firstActiveEntry ? firstActiveEntry.id.replace('folder_', '') : 'a')).toUpperCase();
+            const folderOptionsHtml = ['A', 'B', 'C'].map((L) => {
+              const e = (sosPackForSel.urls || []).find((u) => u.id === 'folder_' + L.toLowerCase());
+              return `<option value="${L}" ${L === defaultFolderForSel ? 'selected' : ''}>Folder ${L} ${e && e.active ? '(ON)' : '(OFF)'}</option>`;
+            }).join('');
             const actionsHtml = res.showApproveWebhookBtn
               ? `
                 <div class="w-full text-[10px] text-amber-200 font-bold">PRATINJAU PUBLIKASI · Belum dikirim</div>
                 <select id="${folderSelId}" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-600 text-white text-[10px] font-bold">
-                  <option value="A">Folder A</option>
-                  <option value="B">Folder B</option>
-                  <option value="C">Folder C</option>
+                  ${folderOptionsHtml}
                 </select>
                 <button type="button" id="${approveHookId}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[10px]">Setujui &amp; Kirim</button>
                 <button type="button" id="${rejectHookId}" class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-extrabold text-[10px]">Tolak Draf</button>
@@ -5976,6 +5983,14 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
                   const sosPack = staffPacks['SOS'];
                   const chosenFolder = (folderSel?.value || detectFolderFromText(raw) || 'A').toUpperCase();
                   const urlEntry = sosPack.urls.find((u) => u.id === 'folder_' + chosenFolder.toLowerCase()) || sosPack.urls[0];
+                  if (!urlEntry.active) {
+                    showToast(`Folder ${chosenFolder} sedang OFF. Pilih folder lain atau aktifkan di Menu Admin.`);
+                    return;
+                  }
+                  if (!urlEntry.url) {
+                    showToast(`Alamat webhook Folder ${chosenFolder} belum diisi di Menu Admin.`);
+                    return;
+                  }
                   if (editArea) editArea.disabled = true;
                   if (folderSel) folderSel.disabled = true;
                   hookBtn.disabled = true;
