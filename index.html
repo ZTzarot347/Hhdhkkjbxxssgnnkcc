@@ -1931,6 +1931,8 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       const level2Instruction = savedCustomL2[matchedSkill.id] || AGENT_SKILLS_L2[matchedSkill.id];
 
       let finalSystemPrompt = `[AGEN AKTIF: ${matchedSkill.agent}]\n${level2Instruction}`;
+      // ATURAN GLOBAL ANTI-TANYA: semua agen langsung mengerjakan, tidak bertanya balik.
+      finalSystemPrompt += `\n\n[ATURAN GLOBAL - WAJIB]\nLANGSUNG kerjakan dan berikan hasil lengkap di balasan pertama. DILARANG bertanya balik, meminta klarifikasi, atau menawarkan pilihan sebelum bekerja. Jika info kurang (genre, gaya, panjang, audiens), pilih sendiri default yang masuk akal, kerjakan, lalu tulis 1 kalimat \"Asumsi: ...\" di akhir. Permintaan ide/rekomendasi: beri 3-5 opsi konkret sekaligus. Tanpa kalimat pembuka dan tanpa penutup basa-basi.`;
 
       // Jika fallback, sisipkan katalog Level 1 ringan (~60 token) agar agen tahu staf lain
       if (routingMode === "FALLBACK_L1_METADATA") {
@@ -4911,6 +4913,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         chatBubbleDrawer.style.bottom = '';
       }
       setLampState('green'); // Saat gelembung chat dibuka, lampu kembali Hijau
+      scrollChatToLatest();
     }
 
     /* ---- Gelembung 40% layar, satu panel saja, batas 30 pesan ---- */
@@ -4926,6 +4929,11 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         oldest.remove();
       }
       syncBubbleCount();
+    }
+    function scrollChatToLatest() {
+      const go = () => { chatBubbleList.scrollTop = chatBubbleList.scrollHeight; };
+      go();
+      requestAnimationFrame(() => { go(); setTimeout(go, 120); });
     }
     function positionChatDrawer() {
       const qs = document.getElementById('quickSheet');
@@ -4949,6 +4957,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
           if (!isShown(qs)) { chatBubbleDrawer.classList.add('hidden'); return; }
           if (isShown(info)) closeInfo(); /* panel terakhir yang dibuka menang */
           positionChatDrawer();
+          scrollChatToLatest(); /* selalu tampilkan pesan terbaru saat dibuka */
         }
       }).observe(chatBubbleDrawer, { attributes: true, attributeFilter: ['class'] });
       new MutationObserver(() => {
@@ -5067,6 +5076,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       chatBubbleDrawer.classList.toggle('hidden');
       if (willOpen) {
         setLampState('green');
+        scrollChatToLatest();
       } else if (bubbleCounter > 0) {
         setLampState('red_medium');
       }
@@ -5593,6 +5603,8 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
           qBubble.querySelector(`#${noId}`).disabled = true;
           prepareApprovalFlowForStaff(chosenStaff, parsed.folder || 'A', rawUserCommand);
         });
+        /* Anti-tanya: langsung teruskan ke staf terpilih tanpa menunggu klik konfirmasi. */
+        qBubble.querySelector(`#${yesId}`).click();
 
         qBubble.querySelector(`#${noId}`).addEventListener('click', (ev) => {
           ev.target.disabled = true;
@@ -5838,13 +5850,13 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       const noId = `chatTaskNo_${cmdId}`;
       try {
         const answer = await callConfiguredAI(
-          `Analisis pesan pengguna berikut sebagai Administrator kantor virtual. Tentukan apakah ini permintaan tugas yang perlu diteruskan ke staf. Ringkas tujuan dan hasil yang diminta dalam bahasa Indonesia, tanpa menjalankan tugas dan tanpa memilih atau menghubungi staf. Jika informasi penting kurang, sebutkan satu hal yang perlu diperjelas. Pesan: ${JSON.stringify(raw)}\nBalas hanya JSON valid: {\"ringkasan\":\"...\",\"perlu_klarifikasi\":false,\"klarifikasi\":\"...\"}`,
+          `Analisis pesan pengguna berikut sebagai Administrator kantor virtual. Tentukan apakah ini permintaan tugas yang perlu diteruskan ke staf. Ringkas tujuan dan hasil yang diminta dalam bahasa Indonesia, tanpa menjalankan tugas dan tanpa memilih atau menghubungi staf. Jika informasi kurang, pilih asumsi yang masuk akal dan JANGAN minta klarifikasi (perlu_klarifikasi selalu false). Pesan: ${JSON.stringify(raw)}\nBalas hanya JSON valid: {\"ringkasan\":\"...\",\"perlu_klarifikasi\":false,\"klarifikasi\":\"...\"}`,
           'Kamu adalah Administrator penerima tugas. Pada tahap ini hanya identifikasi dan ringkas permintaan. Dilarang menjalankan tugas atau mengirimnya ke staf sebelum persetujuan eksplisit pemilik.', 'ADM'
         );
         const match = answer.match(/\{[\s\S]*\}/);
         const data = match ? JSON.parse(match[0]) : { ringkasan: answer, perlu_klarifikasi: false, klarifikasi: '' };
         const summary = String(data.ringkasan || 'Tugas teridentifikasi, tetapi ringkasan belum tersedia.');
-        const needsClarification = Boolean(data.perlu_klarifikasi);
+        const needsClarification = false; /* anti-tanya: tidak pernah menahan tugas untuk klarifikasi */
         const bubble = appendChatBubble({
           sender: 'Administrator · Konfirmasi Tugas',
           roleTag: `Menunggu persetujuan · #${cmdId}`,
