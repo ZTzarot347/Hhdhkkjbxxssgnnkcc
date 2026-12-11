@@ -13,6 +13,67 @@
   <meta name="application-name" content="AI Agent" />
   <meta name="apple-mobile-web-app-title" content="AI Agent" />
   <link rel="manifest" href="./manifest.json" />
+  <script>
+  /* Penjaga jaringan: saat saklar utama OFF, semua koneksi keluar ditolak */
+  (function () {
+    var off = false, xhrs = new Set(), sockets = new Set(), ctrls = new Set();
+    var local = function (u) { return /^(blob:|data:|about:|#)/i.test(String(u || '')); };
+    var err = function () { return new DOMException('Jaringan diputus (saklar OFF).', 'AbortError'); };
+    window.setNetOff = function (v) {
+      off = !!v;
+      if (!off) return;
+      ctrls.forEach(function (c) { c.abort(); }); ctrls.clear();
+      xhrs.forEach(function (x) { x.abort(); }); xhrs.clear();
+      sockets.forEach(function (s) { s.close(); }); sockets.clear();
+    };
+    var f = window.fetch;
+    window.fetch = function (input, init) {
+      var url = (input && input.url) || input;
+      if (local(url)) return f.call(window, input, init);
+      if (off) return Promise.reject(err());
+      var c = new AbortController(), s = (init && init.signal) || (input && input.signal);
+      if (s) { if (s.aborted) c.abort(); else s.addEventListener('abort', function () { c.abort(); }); }
+      ctrls.add(c);
+      return f.call(window, input, Object.assign({}, init, { signal: c.signal }));
+    };
+    var open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (m, u) { this._u = u; return open.apply(this, arguments); };
+    XMLHttpRequest.prototype.send = function () {
+      var x = this;
+      if (!local(x._u)) {
+        if (off) { setTimeout(function () { x.dispatchEvent(new ProgressEvent('error')); x.dispatchEvent(new ProgressEvent('loadend')); }, 0); return; }
+        xhrs.add(x); x.addEventListener('loadend', function () { xhrs.delete(x); });
+      }
+      return send.apply(x, arguments);
+    };
+    if (navigator.sendBeacon) {
+      var b = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = function (u, d) { return off ? false : b(u, d); };
+    }
+    var W = window.WebSocket;
+    if (W) {
+      window.WebSocket = function (u, p) {
+        if (off) throw err();
+        var s = p === undefined ? new W(u) : new W(u, p);
+        sockets.add(s); s.addEventListener('close', function () { sockets.delete(s); });
+        return s;
+      };
+      window.WebSocket.prototype = W.prototype;
+      ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (k) { window.WebSocket[k] = W[k]; });
+    }
+    var wo = window.open;
+    window.open = function (u) { return off && !local(u) ? null : wo.apply(window, arguments); };
+    ['click', 'auxclick'].forEach(function (type) {
+      document.addEventListener(type, function (e) {
+        var a = off && e.target.closest && e.target.closest('a[href]');
+        if (a && /^https?:/i.test(a.href) && !a.hasAttribute('download')) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          if (typeof showToast === 'function') showToast('Jaringan OFF. Tautan tidak dibuka.');
+        }
+      }, true);
+    });
+  })();
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -334,6 +395,7 @@
           <div class="cecep-meta-chip cecep-online"><span id="hdrStatusDot" class="cecep-status-dot pulse-soft"></span><span id="hdrStatusText">Online</span></div>
           <div class="cecep-meta-chip cecep-time"><i data-lucide="clock-3"></i><span id="hdrClock">08:39 WIB</span></div>
           <div class="cecep-meta-chip cecep-date"><i data-lucide="calendar-days"></i><span id="hdrDate">Rab, 9 Des 2026</span></div>
+          <div id="hdrRecChip" class="cecep-meta-chip" style="display:none"><span class="rec-lamp on" style="margin-right:0"></span><span id="hdrRecText">REC 00:00</span></div>
           <input type="file" id="profilePhotoFileInput" accept="image/*" class="hidden" />
         </div>
 
@@ -606,16 +668,17 @@
 
     <!-- Gelembung Chat & Persetujuan Draf (Terintegrasi dengan Menu Pesan Dock) -->
     <div id="chatBubbleDrawer" class="ui-chrome hidden fixed inset-x-3 sm:inset-x-auto sm:right-5 z-45 w-[calc(100vw-1.5rem)] max-w-md mx-auto bg-slate-900/95 backdrop-blur-xl text-white rounded-2xl border-2 border-[#1a73e8] shadow-2xl overflow-hidden flex flex-col">
-      <div class="px-3.5 py-2 bg-[#1a73e8] text-white flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 text-xs font-extrabold">
-          <span id="chatDrawerHeaderTitle">Ruang Komunikasi &amp; Persetujuan</span>
+      <div id="chatDrawerHeader" class="px-3 py-1 bg-[#1a73e8] text-white flex items-center justify-between gap-2">
+        <div class="flex flex-col min-w-0 leading-tight">
+          <span id="chatDrawerHeaderTitle" class="text-[11.5px] font-extrabold truncate">Ruang Komunikasi &amp; Persetujuan</span>
+          <span class="text-[8.5px] font-semibold text-white/75 truncate">Otomatis terhapus setelah lebih dari 20 percakapan</span>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button type="button" id="clearChatBubblesBtn" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold cursor-pointer">Bersihkan</button>
-          <button type="button" id="closeChatDrawerBtn" aria-label="Tutup gelembung" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xs font-bold cursor-pointer">✕</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="clearChatBubblesBtn" class="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-[9.5px] font-bold cursor-pointer">Bersihkan</button>
+          <button type="button" id="closeChatDrawerBtn" aria-label="Tutup gelembung" class="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-[11px] font-bold cursor-pointer">✕</button>
         </div>
       </div>
-      <div id="chatBubbleList" class="p-3 max-h-[36vh] overflow-y-auto space-y-2.5 text-xs"></div>
+      <div id="chatBubbleList" class="p-3 flex-1 min-h-0 overflow-y-auto space-y-2.5 text-xs"></div>
     </div>
 
     <div id="quickBackdrop" class="ui-chrome hidden fixed inset-0 z-30 bg-transparent"></div>
@@ -673,7 +736,7 @@
         </div>
 
         <form id="commandForm" class="flex items-center gap-1.5">
-          <input type="text" id="commandInput" placeholder="Obrolan AI (Aman, tidak memanggil Webhook)..." class="flex-1 min-w-0 h-9 px-3 text-xs bg-white text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 font-medium" />
+          <input type="text" id="commandInput" placeholder="Obrolan AI (tanpa Webhook)..." class="flex-1 min-w-0 h-9 px-3 text-xs bg-white text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 font-medium" />
           <button type="submit" class="h-9 px-3.5 rounded-xl bg-[#1a73e8] hover:bg-blue-600 active:scale-95 text-white text-xs font-extrabold shrink-0 shadow cursor-pointer">Kirim</button>
         </form>
         <div id="chatSummaryControls" class="flex items-center gap-1.5 pt-1">
@@ -683,15 +746,6 @@
             <option value="ask">Tanyakan / tombol simpan</option>
             <option value="google_auto">Simpan otomatis ke Google</option>
           </select>
-          <button type="button" id="chatSummaryWebhookBtn" class="h-8 px-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-600 text-[10px] font-bold text-white shrink-0">URL Google</button>
-        </div>
-        <div id="chatSummaryWebhookEditor" class="hidden rounded-xl border border-slate-700 bg-slate-950/90 p-2 space-y-1.5">
-          <label for="chatSummaryWebhookUrl" class="block text-[10px] font-bold text-sky-200">URL Webhook Google Docs / Make / Apps Script</label>
-          <input type="url" id="chatSummaryWebhookUrl" placeholder="https://hook... atau URL Apps Script" class="w-full h-8 px-2 rounded-lg bg-white text-slate-900 text-[10px] focus:outline-none focus:ring-2 focus:ring-sky-400" />
-          <div class="flex justify-end gap-1.5">
-            <button type="button" id="chatSummaryWebhookCancel" class="px-2.5 py-1 rounded-lg bg-slate-700 text-[10px] font-bold">Batal</button>
-            <button type="button" id="chatSummaryWebhookSave" class="px-2.5 py-1 rounded-lg bg-[#1a73e8] text-[10px] font-bold text-white">Simpan URL</button>
-          </div>
         </div>
       </div>
 
@@ -762,11 +816,26 @@
           </div>
 
           <div id="stab-sim" class="stab-pane hidden mb-2">
-            <div class="grid grid-cols-4 gap-1">
-              <button type="button" id="pauseBtn" class="qtile">Jeda</button>
-              <button type="button" id="speedBtn" class="qtile text-sky-300">1x</button>
-              <button type="button" id="themeCycleBtn" class="qtile text-amber-300"><span id="themeLabel">Siang</span></button>
-              <button type="button" id="soundToggleBtn" class="qtile text-slate-300">Suara</button>
+            <div class="space-y-2">
+              <div>
+                <div class="text-[9.5px] font-bold uppercase tracking-wider text-sky-300 mb-1">Siklus Suasana · Siang → Sore → Pagi</div>
+                <div class="grid grid-cols-4 gap-1">
+                  <button type="button" id="themeCycleBtn" class="qtile text-amber-300 col-span-4"><span id="themeLabel">Siang</span></button>
+                </div>
+              </div>
+              <div>
+                <div class="text-[9.5px] font-bold uppercase tracking-wider text-sky-300 mb-1">Siklus Simulasi · Jeda &amp; Kecepatan</div>
+                <div class="grid grid-cols-4 gap-1">
+                  <button type="button" id="pauseBtn" class="qtile col-span-2">Jeda</button>
+                  <button type="button" id="speedBtn" class="qtile col-span-2 text-sky-300">1x</button>
+                </div>
+              </div>
+              <div>
+                <div class="text-[9.5px] font-bold uppercase tracking-wider text-sky-300 mb-1">Siklus Suara · ON / OFF</div>
+                <div class="grid grid-cols-4 gap-1">
+                  <button type="button" id="soundToggleBtn" class="qtile col-span-4 text-slate-300">Suara OFF</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -786,8 +855,8 @@
               <button type="button" id="winCompactBtn" class="qtile">Kecil</button>
               <button type="button" id="winMaxBtn" class="qtile">Penuh</button>
               <button type="button" id="glbModalBtn" class="qtile text-emerald-300">Model 3D</button>
-              <button type="button" id="recordScreenBtn" class="qtile col-span-2"><span id="recScreenText">Rekam Layar</span></button>
-              <button type="button" id="recordCanvasBtn" class="qtile col-span-2"><span id="recCanvasText">Rekam Kanvas</span></button>
+              <button type="button" id="recordScreenBtn" class="qtile col-span-2"><span id="recScreenLamp" class="rec-lamp"></span><span id="recScreenText">Rekam Layar</span></button>
+              <button type="button" id="recordCanvasBtn" class="qtile col-span-2"><span id="recCanvasLamp" class="rec-lamp"></span><span id="recCanvasText">Rekam Kanvas</span></button>
             </div>
           </div>
         </div>
@@ -1023,16 +1092,86 @@
       profileDataUrl: '',
       backendLocked: true,
       labelsVisible: true,
-      statusIconsVisible: true
+      statusIconsVisible: true,
+      /* Pengaturan per siklus — disimpan permanen */
+      siklus: { suasana: 0, kecepatan: 1, suara: false },
+      staffEmoji: {}
     };
 
     try {
       const savedPref = JSON.parse(localStorage.getItem(PROFILE_PREF_KEY) || '{}');
       Object.assign(runtimeConfig, savedPref);
     } catch (e) {}
+    (function normalizeSiklus() {
+      const sk = (runtimeConfig.siklus && typeof runtimeConfig.siklus === 'object') ? runtimeConfig.siklus : {};
+      const idx = parseInt(sk.suasana, 10);
+      runtimeConfig.siklus = {
+        suasana: (idx >= 0 && idx <= 2) ? idx : 0,
+        kecepatan: Number(sk.kecepatan) === 2 ? 2 : 1,
+        suara: sk.suara === true
+      };
+    })();
 
     function persistProfilePrefs() {
       try { localStorage.setItem(PROFILE_PREF_KEY, JSON.stringify(runtimeConfig)); } catch (e) {}
+    }
+
+    /* Dialog konfirmasi sendiri (pengganti confirm() bawaan browser) */
+    function askConfirmDialog({ title, message, okText = 'Ya', danger = false }) {
+      return new Promise((resolve) => {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:85;background:rgba(2,6,23,.8);display:flex;align-items:center;justify-content:center;padding:20px';
+        wrap.innerHTML = `
+          <div role="alertdialog" aria-modal="true" style="width:100%;max-width:320px;border-radius:18px;background:#0f172a;border:1px solid rgba(56,189,248,.4);color:#fff;padding:16px;box-shadow:0 24px 48px rgba(0,0,0,.6)">
+            <div style="font-weight:800;font-size:15px;margin-bottom:6px">${escapeHtml(title)}</div>
+            <div style="font-size:12px;color:#cbd5e1;line-height:1.5;margin-bottom:14px">${escapeHtml(message)}</div>
+            <div style="display:flex;justify-content:flex-end;gap:8px">
+              <button type="button" data-c="no" style="padding:7px 14px;border-radius:10px;background:#334155;color:#fff;font-weight:700;font-size:12px">Batal</button>
+              <button type="button" data-c="yes" style="padding:7px 14px;border-radius:10px;background:${danger ? '#e11d48' : '#1a73e8'};color:#fff;font-weight:800;font-size:12px">${escapeHtml(okText)}</button>
+            </div>
+          </div>`;
+        const done = (v) => { wrap.remove(); resolve(v); };
+        wrap.querySelector('[data-c="no"]').onclick = () => done(false);
+        wrap.querySelector('[data-c="yes"]').onclick = () => done(true);
+        wrap.addEventListener('click', (e) => { if (e.target === wrap) done(false); });
+        document.body.appendChild(wrap);
+      });
+    }
+
+    /* Emoji ikon staf: pilihan pemilik, atau emoji bawaan bila kosong */
+    function sanitizeStaffEmoji(raw) {
+      const t = String(raw || '').trim();
+      if (!t) return '';
+      let first = '';
+      try { first = [...new Intl.Segmenter('id', { granularity: 'grapheme' }).segment(t)][0]?.segment || ''; }
+      catch (e) { first = Array.from(t)[0] || ''; }
+      return /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(first) ? first : '';
+    }
+    function getStaffIcon(code) {
+      const chosen = runtimeConfig.staffEmoji && runtimeConfig.staffEmoji[code];
+      if (typeof chosen === 'string' && chosen) return chosen;
+      try { return (STAFF_CONFIG.find((x) => x.code === code) || {}).statusIcon || '•'; }
+      catch (e) { return '•'; }
+    }
+    function applyStaffEmoji(code, raw) {
+      const clean = sanitizeStaffEmoji(raw);
+      if (!clean) {
+        if (String(raw || '').trim()) showToast('Isi harus satu emoji.');
+        return false;
+      }
+      runtimeConfig.staffEmoji = { ...(runtimeConfig.staffEmoji || {}), [code]: clean };
+      persistProfilePrefs();
+      if (typeof refreshStaffEmojiVisuals === 'function') refreshStaffEmojiVisuals(code);
+      showToast(`Emoji ${code} diganti menjadi ${clean}`);
+      return true;
+    }
+    function resetStaffEmoji(code) {
+      const map = { ...(runtimeConfig.staffEmoji || {}) };
+      delete map[code];
+      runtimeConfig.staffEmoji = map;
+      persistProfilePrefs();
+      if (typeof refreshStaffEmojiVisuals === 'function') refreshStaffEmojiVisuals(code);
+      showToast(`Emoji ${code} dikembalikan ke bawaan.`);
     }
 
     function applyBrandAndProfileImages() {
@@ -1061,6 +1200,9 @@
       }
     }
 
+    function staffActiveLabel() {
+      try { return `${countActiveStaff()}/${STAFF_CONFIG.length} aktif`; } catch (e) { return 'staf —'; }
+    }
     function syncProfileHeaderUI() {
       const wpTitle = document.getElementById('hdrWorkplaceTitle');
       const wpTag = document.getElementById('hdrWorkplaceTagline');
@@ -1078,9 +1220,10 @@
           txt.textContent = 'Online';
         } else {
           dot.className = 'w-2 h-2 rounded-full bg-rose-400';
-          txt.textContent = 'OFF';
+          txt.textContent = `Offline · ${staffActiveLabel()}`;
         }
       }
+      window.setNetOff(!runtimeConfig.powerOn);
       const pBtn = document.getElementById('masterPowerToggleBtn');
       if (pBtn) {
         pBtn.textContent = runtimeConfig.powerOn ? 'ON' : 'OFF';
@@ -1156,7 +1299,7 @@
     /* =========================================================================
        2. AUDIO EFEK HALUS
        ========================================================================= */
-    let soundEnabled = false;
+    let soundEnabled = runtimeConfig.siklus.suara;
     let audioCtx = null;
 
     function playTone(freq = 520, duration = 0.08, type = 'sine', gainVal = 0.06) {
@@ -1182,17 +1325,24 @@
       setTimeout(() => playTone(880, 0.18, 'sine', 0.07), 90);
     }
 
+    function renderSoundBtn() {
+      const btn = document.getElementById('soundToggleBtn');
+      btn.classList.toggle('text-slate-300', !soundEnabled);
+      btn.classList.toggle('text-emerald-300', soundEnabled);
+      btn.classList.toggle('bg-emerald-500/20', soundEnabled);
+      btn.textContent = soundEnabled ? 'Suara ON' : 'Suara OFF';
+    }
+    renderSoundBtn();
+
     document.getElementById('soundToggleBtn').addEventListener('click', () => {
       soundEnabled = !soundEnabled;
-      const btn = document.getElementById('soundToggleBtn');
+      runtimeConfig.siklus.suara = soundEnabled;
+      persistProfilePrefs();
+      renderSoundBtn();
       if (soundEnabled) {
-        btn.classList.remove('text-slate-300');
-        btn.classList.add('text-emerald-300', 'bg-emerald-500/20');
         playChime();
         showToast('Suara efek halus aktif.');
       } else {
-        btn.classList.add('text-slate-300');
-        btn.classList.remove('text-emerald-300', 'bg-emerald-500/20');
         showToast('Suara dinonaktifkan.');
       }
     });
@@ -1699,7 +1849,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
 
       try {
         // Satu jalur untuk semua penyedia (tetap Single-Attempt)
-        const replyText = await callConfiguredAI(userPrompt, route.systemPrompt);
+        const replyText = await callConfiguredAI(userPrompt, route.systemPrompt, route.staffCode || 'ADM');
 
         return {
           status: "SUCCESS",
@@ -1836,7 +1986,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <button type="button" data-action="accordion" data-code="${staff.code}" class="flex items-center gap-2 text-left min-w-0 flex-1">
-              <span class="text-base">${escapeHtml(staff.statusIcon)}</span>
+              <span class="text-base">${escapeHtml(getStaffIcon(staff.code))}</span>
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-white truncate">${escapeHtml(pack.headName)} <span class="text-sky-300 font-semibold">(${escapeHtml(pack.deskDivision)})</span></div>
                 <div class="text-[10px] text-slate-400 truncate">${escapeHtml(staff.lockedRole)}</div>
@@ -1991,6 +2141,9 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       } else if (action === 'toggle-staff') {
         /* PATCH 5: Toggle staf dan putus semua URL saat OFF */
         pack.active = !pack.active;
+        if (!pack.active) abortStaffNet(code);
+        if (countActiveStaff() === 0) abortAllNet();
+        enforceWebhookModeOff();
         if (!pack.active && Array.isArray(pack.urls)) {
           pack.urls.forEach(u => { u.active = false; });
         }
@@ -2076,6 +2229,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         delete clone.apiKey;
         exportData[s.code] = clone;
       });
+      exportData.__staffEmoji = { ...(runtimeConfig.staffEmoji || {}) };
       const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -2106,6 +2260,16 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
               saveStaffPack(s.code);
             }
           });
+          if (imported.__staffEmoji && typeof imported.__staffEmoji === 'object') {
+            const clean = {};
+            Object.entries(imported.__staffEmoji).forEach(([k, v]) => {
+              const e = sanitizeStaffEmoji(v);
+              if (e && STAFF_CONFIG.some((x) => x.code === k)) clean[k] = e;
+            });
+            runtimeConfig.staffEmoji = clean;
+            persistProfilePrefs();
+            if (typeof refreshStaffEmojiVisuals === 'function') refreshStaffEmojiVisuals();
+          }
           renderAgentUrlRows();
           showToast('Paket staf berhasil diimpor!');
         } catch (err) {
@@ -2116,6 +2280,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
     });
 
     function openAgentUrlSettings() {
+      closeAllOverlaysExcept('agentUrlModal');
       document.getElementById('adminModalHeaderTitleInput').value = runtimeConfig.adminModalTitle || '';
       document.getElementById('adminModalHeaderSubInput').value = runtimeConfig.adminModalSub || '';
       document.getElementById('makeQuotaInput').value = runtimeConfig.makeQuota ?? 98;
@@ -2153,8 +2318,8 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
     });
 
     /* PATCH 6: Matikan seluruh staf, semua webhook, dan master power */
-    document.getElementById('disableAllUrlsBtn').addEventListener('click', () => {
-      if (!confirm('Matikan SEMUA 8 staf?\n\nTidak akan ada panggilan API/Webhook sampai diaktifkan kembali.')) return;
+    document.getElementById('disableAllUrlsBtn').addEventListener('click', async () => {
+      if (!(await askConfirmDialog({ title: 'Matikan semua 8 staf?', message: 'Tidak akan ada panggilan API atau Webhook sampai diaktifkan kembali.', okText: 'Matikan', danger: true }))) return;
 
       STAFF_CONFIG.forEach(s => {
         const pack = staffPacks[s.code];
@@ -2167,6 +2332,8 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       });
 
       runtimeConfig.powerOn = false;
+      abortAllNet();
+      enforceWebhookModeOff();
       persistProfilePrefs();
       if (typeof syncProfileHeaderUI === 'function') syncProfileHeaderUI();
       renderAgentUrlRows();
@@ -2269,7 +2436,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       try {
         const reply = await callConfiguredAI(
           'Balas singkat dengan satu kalimat: Koneksi API berhasil.',
-          'Kamu adalah penguji koneksi API.'
+          'Kamu adalah penguji koneksi API.', 'CEC'
         );
         statusEl.className = 'mt-1.5 text-[11px] font-semibold text-emerald-300';
         statusEl.textContent = `✅ Terhubung (${prov.toUpperCase()}): ${reply.slice(0, 90)}`;
@@ -2285,6 +2452,8 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
 
     document.getElementById('masterPowerToggleBtn').addEventListener('click', () => {
       runtimeConfig.powerOn = !runtimeConfig.powerOn;
+      if (!runtimeConfig.powerOn) abortAllNet();
+      enforceWebhookModeOff();
       persistProfilePrefs();
       syncProfileHeaderUI();
       showToast(runtimeConfig.powerOn ? 'Koneksi sistem diaktifkan (ON).' : 'Koneksi sistem dimatikan (OFF).');
@@ -2559,6 +2728,82 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       ctx.textBaseline = 'middle';
       ctx.fillText(divisionTitle, 256, 49);
       return new THREE.CanvasTexture(canvas);
+    }
+
+    const statusSpriteRefs = {};
+
+    /* Ganti peta emoji sprite 3D tanpa bocor memori, lalu segarkan daftar & kartu */
+    function refreshStaffEmojiVisuals(code) {
+      const codes = code ? [code] : Object.keys(statusSpriteRefs);
+      codes.forEach((c) => {
+        const sp = statusSpriteRefs[c];
+        if (!sp) return;
+        const oldMap = sp.material.map;
+        sp.material.map = createFloatingStatusIcon(getStaffIcon(c));
+        sp.material.needsUpdate = true;
+        if (oldMap) oldMap.dispose();
+      });
+      if (typeof renderAgentUrlRows === 'function') {
+        const modal = document.getElementById('agentUrlModal');
+        if (modal && modal.classList.contains('hidden')) { try { renderAgentUrlRows(); } catch (e) {} }
+      }
+      if (selectedAgent && codes.includes(selectedAgent.staff.code)) {
+        const badge = document.getElementById('focusIconBadge');
+        if (badge) badge.textContent = getStaffIcon(selectedAgent.staff.code);
+      }
+      if (activePanel === 'workspace' && typeof renderDrawer === 'function') renderDrawer();
+    }
+
+    function staffEmojiSectionHtml() {
+      const quick = ['👑','🧠','📣','✍️','🔍','🎨','🎬','🧩','💼','📊','🚀','💡','🛠️','📝','🎯','⭐','📈','🤖'];
+      const rows = STAFF_CONFIG.map((s) => {
+        const nm = (typeof staffPacks !== 'undefined' && staffPacks[s.code] && staffPacks[s.code].headName) || s.code;
+        return `
+          <div class="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-200">
+            <button type="button" data-emo-apply="${s.code}" class="flex-1 min-w-0 text-left text-slate-800 font-semibold text-xs truncate">${escapeHtml(nm)}</button>
+            <input type="text" data-emo-input="${s.code}" maxlength="8" value="${escapeHtml(getStaffIcon(s.code))}" class="w-12 h-8 text-center text-base rounded-lg border border-slate-300 bg-white" />
+            <button type="button" data-emo-reset="${s.code}" class="px-2 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 text-[10px] font-bold text-slate-700">Reset</button>
+          </div>`;
+      }).join('');
+      return `
+          <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 space-y-2">
+            <div class="font-bold text-slate-800 text-xs">Emoji Staf</div>
+            <div class="text-[10.5px] text-slate-600">Ketuk emoji, lalu ketuk nama staf. Atau ketik langsung di kolom emoji.</div>
+            <div class="flex flex-wrap gap-1">${quick.map((e) => `<button type="button" data-emo-pick="${e}" class="w-8 h-8 rounded-lg bg-white border border-slate-300 text-base">${e}</button>`).join('')}</div>
+            <div class="space-y-1.5">${rows}</div>
+          </div>`;
+    }
+
+    let pendingStaffEmoji = '';
+    function bindStaffEmojiUI() {
+      pendingStaffEmoji = '';
+      document.querySelectorAll('[data-emo-pick]').forEach((b) => b.addEventListener('click', () => {
+        pendingStaffEmoji = b.dataset.emoPick;
+        document.querySelectorAll('[data-emo-pick]').forEach((x) => { x.style.outline = x === b ? '2px solid #1a73e8' : 'none'; });
+        showToast(`Emoji ${pendingStaffEmoji} dipilih. Ketuk nama staf yang dituju.`);
+      }));
+      document.querySelectorAll('[data-emo-apply]').forEach((b) => b.addEventListener('click', () => {
+        if (!pendingStaffEmoji) { showToast('Pilih emoji dulu, lalu ketuk nama staf.'); return; }
+        const code = b.dataset.emoApply;
+        if (applyStaffEmoji(code, pendingStaffEmoji)) {
+          const inp = document.querySelector(`[data-emo-input="${code}"]`);
+          if (inp) inp.value = getStaffIcon(code);
+        }
+        pendingStaffEmoji = '';
+        document.querySelectorAll('[data-emo-pick]').forEach((x) => { x.style.outline = 'none'; });
+      }));
+      document.querySelectorAll('[data-emo-input]').forEach((inp) => inp.addEventListener('change', () => {
+        const code = inp.dataset.emoInput;
+        if (!inp.value.trim()) resetStaffEmoji(code);
+        else if (!applyStaffEmoji(code, inp.value)) { /* ditolak: kembalikan nilai lama */ }
+        inp.value = getStaffIcon(code);
+      }));
+      document.querySelectorAll('[data-emo-reset]').forEach((b) => b.addEventListener('click', () => {
+        const code = b.dataset.emoReset;
+        resetStaffEmoji(code);
+        const inp = document.querySelector(`[data-emo-input="${code}"]`);
+        if (inp) inp.value = getStaffIcon(code);
+      }));
     }
 
     function createFloatingStatusIcon(emoji) {
@@ -2876,17 +3121,25 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       { name: 'Sore', bg: 0xfde68a, sunColor: 0xfb923c, sunInt: 0.85, hemiInt: 0.72, winColor: 0xfed7aa },
       { name: 'Pagi', bg: 0xe0f2fe, sunColor: 0xffffff, sunInt: 0.90, hemiInt: 0.92, winColor: 0xe0f2fe }
     ];
-    let currentThemeIdx = 0;
+    let currentThemeIdx = runtimeConfig.siklus.suasana;
 
-    document.getElementById('themeCycleBtn').addEventListener('click', () => {
-      currentThemeIdx = (currentThemeIdx + 1) % LIGHTING_THEMES.length;
-      const t = LIGHTING_THEMES[currentThemeIdx];
+    function applyLightingTheme(idx) {
+      const t = LIGHTING_THEMES[idx] || LIGHTING_THEMES[0];
       scene.background = new THREE.Color(t.bg);
       sunLight.color.setHex(t.sunColor);
       sunLight.intensity = t.sunInt;
       hemiLight.intensity = t.hemiInt;
       windowPaneMat.color.setHex(t.winColor);
       document.getElementById('themeLabel').textContent = t.name;
+      return t;
+    }
+    applyLightingTheme(currentThemeIdx);
+
+    document.getElementById('themeCycleBtn').addEventListener('click', () => {
+      currentThemeIdx = (currentThemeIdx + 1) % LIGHTING_THEMES.length;
+      const t = applyLightingTheme(currentThemeIdx);
+      runtimeConfig.siklus.suasana = currentThemeIdx;
+      persistProfilePrefs();
       playTone(660, 0.08);
       showToast('Suasana ruangan diubah ke: ' + t.name);
     });
@@ -3337,7 +3590,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       const shoeMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.28, clearcoat: 0.4, clearcoatRoughness: 0.25 });
 
       const activeRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.42, 0.53, 32),
+        new THREE.RingGeometry(0.25, 0.32, 32),
         new THREE.MeshBasicMaterial({ color: staff.shirtColor, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
       );
       activeRing.rotation.x = -Math.PI / 2;
@@ -3464,8 +3717,9 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       allLabels.push(badgeSprite);
 
       const statusSprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: createFloatingStatusIcon(staff.statusIcon), transparent: true, depthTest: false })
+        new THREE.SpriteMaterial({ map: createFloatingStatusIcon(getStaffIcon(staff.code)), transparent: true, depthTest: false })
       );
+      statusSpriteRefs[staff.code] = statusSprite;
       statusSprite.scale.set(0.35, 0.35, 1);
       statusSprite.position.set(0, 0.94, 0);
       statusSprite.visible = statusIconsVisible;
@@ -3720,7 +3974,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         : (runtimeConfig.aiApiKey ? `AI: ${runtimeConfig.aiProvider.toUpperCase()}` : 'API Key belum diisi');
 
       document.getElementById('focusConnBadge').textContent = connLabel;
-      document.getElementById('focusIconBadge').textContent = ag.staff.statusIcon;
+      document.getElementById('focusIconBadge').textContent = getStaffIcon(ag.staff.code);
       document.getElementById('focusRoleTitle').textContent = `${ag.staff.headName} — ${ag.staff.deskDivision}`;
       document.getElementById('focusStatusPill').textContent = ag.statusText;
       document.getElementById('focusTaskDesc').textContent = ag.staff.lockedRole;
@@ -4471,6 +4725,28 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
 
     const chatBubbleDrawer = document.getElementById('chatBubbleDrawer');
     const chatBubbleList = document.getElementById('chatBubbleList');
+
+    /* Riwayat percakapan (gelembung) disimpan di perangkat dan dimuat ulang saat dibuka */
+    const CHAT_LOG_KEY = 'ai_agent_cecep_chat_log_v1';
+    let chatLogStore = [];
+    try { chatLogStore = JSON.parse(localStorage.getItem(CHAT_LOG_KEY) || '[]') || []; } catch (e) { chatLogStore = []; }
+    const CHAT_LOG_LIMIT = 20;
+    chatLogStore = chatLogStore.slice(-CHAT_LOG_LIMIT); /* otomatis buang yang lebih lama dari 30 */
+    function saveChatLogEntry(entry) {
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      chatLogStore = [...chatLogStore, { ...entry, _id: id }].slice(-CHAT_LOG_LIMIT);
+      try { localStorage.setItem(CHAT_LOG_KEY, JSON.stringify(chatLogStore)); } catch (e) {}
+      return id;
+    }
+    function removeChatLogEntry(id) {
+      chatLogStore = chatLogStore.filter((x) => x._id !== id);
+      try { localStorage.setItem(CHAT_LOG_KEY, JSON.stringify(chatLogStore)); } catch (e) {}
+    }
+    function clearChatLogStore() {
+      chatLogStore = [];
+      try { localStorage.removeItem(CHAT_LOG_KEY); } catch (e) {}
+    }
+
     const chatBubbleCount = document.getElementById('chatBubbleCount');
 
     function openChatDrawer() {
@@ -4485,10 +4761,103 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       setLampState('green'); // Saat gelembung chat dibuka, lampu kembali Hijau
     }
 
-    function appendChatBubble({ sender, roleTag = '', text, variant = 'ai', actionsHtml = '', editableDraft = false }) {
-      const isDrawerHidden = chatBubbleDrawer.classList.contains('hidden');
-      bubbleCounter += 1;
+    /* ---- Gelembung 40% layar, satu panel saja, batas 30 pesan ---- */
+    function isShown(el) { return !!el && !el.classList.contains('hidden'); }
+    function syncBubbleCount() {
+      bubbleCounter = chatBubbleList.children.length;
       chatBubbleCount.textContent = String(bubbleCounter);
+    }
+    function trimChatBubbles() {
+      while (chatBubbleList.children.length > CHAT_LOG_LIMIT) {
+        const oldest = chatBubbleList.firstElementChild;
+        if (oldest.dataset.logId) removeChatLogEntry(oldest.dataset.logId);
+        oldest.remove();
+      }
+      syncBubbleCount();
+    }
+    function positionChatDrawer() {
+      const qs = document.getElementById('quickSheet');
+      const qsH = isShown(qs) ? qs.offsetHeight : 0;
+      chatBubbleDrawer.style.setProperty('bottom', `calc(52px + env(safe-area-inset-bottom) + ${qsH}px)`, 'important');
+    }
+    function canAutoOpenChatDrawer() {
+      return isShown(document.getElementById('quickSheet'))
+        && !isShown(document.getElementById('infoDrawer'))
+        && !document.body.classList.contains('settings-sheet-open');
+    }
+    (function singlePanelGuard() {
+      const info = document.getElementById('infoDrawer');
+      const qs = document.getElementById('quickSheet');
+      function closeInfo() {
+        info.classList.add('hidden');
+        if (typeof activePanel !== 'undefined') activePanel = null;
+      }
+      new MutationObserver(() => {
+        if (isShown(chatBubbleDrawer)) {
+          if (!isShown(qs)) { chatBubbleDrawer.classList.add('hidden'); return; }
+          if (isShown(info)) closeInfo(); /* panel terakhir yang dibuka menang */
+          positionChatDrawer();
+        }
+      }).observe(chatBubbleDrawer, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(() => {
+        if (isShown(info) && isShown(chatBubbleDrawer)) chatBubbleDrawer.classList.add('hidden');
+      }).observe(info, { attributes: true, attributeFilter: ['class'] });
+      if (window.ResizeObserver) new ResizeObserver(positionChatDrawer).observe(qs);
+      window.addEventListener('resize', positionChatDrawer);
+    })();
+
+    /* ---- Pagar webhook: saklar utama OFF atau semua staf OFF = tidak ada panggilan ---- */
+    function webhookBlockReason() {
+      if (!runtimeConfig.powerOn) return 'Saklar utama OFF. Webhook tidak dipanggil.';
+      if (countActiveStaff() === 0) return 'Semua staf OFF. Webhook tidak dipanggil.';
+      return '';
+    }
+    function enforceWebhookModeOff() {
+      if (webhookBlockReason() && chatMode === 'command' && typeof setChatMode === 'function') setChatMode('chat');
+    }
+
+    /* Render Markdown minimal (tebal, butir, judul). Teks di-escape dulu, jadi aman. */
+    function renderSimpleMarkdown(raw) {
+      const lines = String(raw ?? '').split('\n');
+      const out = [];
+      const inline = (t) => escapeHtml(t).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+      const isRow = (l) => /^\s*\|.*\|\s*$/.test(l);
+      const cells = (r) => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+      let i = 0;
+      while (i < lines.length) {
+        if (isRow(lines[i]) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+          const rows = [];
+          while (i < lines.length && isRow(lines[i])) { rows.push(lines[i]); i++; }
+          const head = cells(rows[0]);
+          const body = rows.slice(2).map(cells);
+          out.push('<div style="overflow-x:auto;margin:4px 0"><table style="border-collapse:collapse;width:100%;font-size:10.5px"><thead><tr>'
+            + head.map((c) => `<th style="border:1px solid #475569;padding:3px 6px;text-align:left;background:#0f172a">${inline(c)}</th>`).join('')
+            + '</tr></thead><tbody>'
+            + body.map((r) => '<tr>' + r.map((c) => `<td style="border:1px solid #475569;padding:3px 6px;vertical-align:top">${inline(c)}</td>`).join('') + '</tr>').join('')
+            + '</tbody></table></div>');
+          continue;
+        }
+        let t = inline(lines[i]);
+        t = t.replace(/^#{1,6}\s+(.+)$/, '<strong>$1</strong>');
+        t = t.replace(/^(\s*)[*-]\s+/, '$1• ');
+        t = t.replace(/^(\s*)(\d+)[.)]\s+/, '$1<strong>$2.</strong> ');
+        out.push(t);
+        i++;
+      }
+      return out.join('\n');
+    }
+
+    function appendChatBubble({ sender, roleTag = '', text, variant = 'ai', actionsHtml = '', editableDraft = false, _restore = false, _time = '', _id = '' }) {
+      const isDrawerHidden = chatBubbleDrawer.classList.contains('hidden');
+      const timeStr = _time || new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':');
+      let entryId = _id;
+      if (!_restore) {
+        bubbleCounter += 1;
+        chatBubbleCount.textContent = String(bubbleCounter);
+        if (variant !== 'draft' && !editableDraft && !actionsHtml) {
+          entryId = saveChatLogEntry({ sender, roleTag, text, variant, _time: timeStr });
+        }
+      }
 
       const box = document.createElement('div');
       let bgClass = 'bg-slate-800 border-slate-700 text-slate-100';
@@ -4507,12 +4876,12 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
                <span class="draft-char-count">${text.length} karakter</span>
              </div>
            </div>`
-        : `<div class="leading-relaxed whitespace-pre-wrap break-words text-[11.5px]">${escapeHtml(text)}</div>`;
+        : `<div class="leading-relaxed whitespace-pre-wrap break-words text-[11.5px]">${variant === 'user' ? escapeHtml(text) : renderSimpleMarkdown(text)}</div>`;
 
       box.innerHTML = `
         <div class="flex items-center justify-between text-[10px] opacity-85 font-bold">
           <span>${escapeHtml(sender)} ${roleTag ? '· ' + escapeHtml(roleTag) : ''}</span>
-          <span>${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':')}</span>
+          <span>${timeStr}</span>
         </div>
         ${bodyHtml}
         ${actionsHtml ? `<div class="pt-1 flex flex-wrap gap-1.5">${actionsHtml}</div>` : ''}
@@ -4526,13 +4895,15 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         });
       }
 
+      if (entryId) box.dataset.logId = entryId;
       chatBubbleList.appendChild(box);
+      trimChatBubbles();
       chatBubbleList.scrollTop = chatBubbleList.scrollHeight;
 
-      if (variant !== 'user') {
+      if (variant !== 'user' && !_restore) {
         // Nyalakan lampu merah terang berkedip saat pemberitahuan baru masuk
         setLampState('red_bright');
-        if (isDrawerHidden) {
+        if (isDrawerHidden && canAutoOpenChatDrawer()) {
           chatBubbleDrawer.classList.remove('hidden');
         }
       }
@@ -4554,6 +4925,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
     });
     document.getElementById('clearChatBubblesBtn').addEventListener('click', () => {
       chatBubbleList.innerHTML = '';
+      clearChatLogStore();
       bubbleCounter = 0;
       chatBubbleCount.textContent = '0';
       setLampState('green');
@@ -4577,17 +4949,43 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         modeCmdBtn.textContent = 'Webhook OFF';
         modeCmdBtn.className = 'min-h-[30px] py-1 px-2 rounded-lg text-slate-300 hover:text-white transition truncate cursor-pointer';
         if (bar) bar.classList.remove('border-amber-400/70');
-        commandInput.placeholder = 'Obrolan AI (Aman, tidak memanggil Webhook)...';
+        commandInput.placeholder = 'Obrolan AI (tanpa Webhook)...';
       }
     }
-    modeCmdBtn.addEventListener('click', () => setChatMode('command'));
+    modeCmdBtn.addEventListener('click', () => {
+      const reason = webhookBlockReason();
+      if (reason) { showToast(reason + ' Aktifkan dulu di Menu Admin Staf.'); setChatMode('chat'); return; }
+      setChatMode('command');
+    });
     modeChatBtn.addEventListener('click', () => setChatMode('chat'));
     setChatMode('chat');
 
-    async function callConfiguredAI(promptText, systemInstruction = '') {
-      if (!runtimeConfig.powerOn || countActiveStaff() === 0) {
-        throw new Error('Koneksi jaringan terputus (Saklar utama / semua staf OFF).');
-      }
+    /* Satu pintu untuk semua panggilan jaringan: saklar utama ON dan staf pemilik ON */
+    function netBlockReason(owner) {
+      if (!runtimeConfig.powerOn) return 'Koneksi jaringan terputus (saklar utama OFF). Permintaan tidak dikirim.';
+      if (owner) return isStaffActive(owner) ? '' : `Staf ${owner} sedang OFF. Permintaan tidak dikirim.`;
+      return countActiveStaff() === 0 ? 'Semua staf OFF. Permintaan tidak dikirim.' : '';
+    }
+    /* Simpan semua AbortController yang sedang berjalan agar bisa dibatalkan sekaligus */
+    const inFlightNet = new Map(); /* controller -> kode staf pemilik */
+    let netCancelledAt = 0;
+    function trackNet(controller, owner = '') { inFlightNet.set(controller, owner); return controller; }
+    function abortAllNet() {
+      netCancelledAt = Date.now();
+      inFlightNet.forEach((owner, c) => { try { c.abort(); } catch (e) {} });
+      inFlightNet.clear();
+    }
+
+    /* Batalkan hanya permintaan milik satu staf (dipakai saat staf itu dimatikan) */
+    function abortStaffNet(code) {
+      inFlightNet.forEach((owner, c) => {
+        if (owner === code) { try { c.abort(); } catch (e) {} inFlightNet.delete(c); }
+      });
+    }
+
+    async function callConfiguredAI(promptText, systemInstruction = '', owner = '') {
+      const blockMsg = netBlockReason(owner);
+      if (blockMsg) throw new Error(blockMsg);
       const key = (runtimeConfig.aiApiKey || '').trim();
       if (!key) {
         throw new Error('API Key belum diisi. Buka Pengaturan, kartu Cecep, untuk menempel API Key.');
@@ -4595,7 +4993,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       const provider = runtimeConfig.aiProvider || 'gemini';
       const customModel = (runtimeConfig.aiModel || '').trim();
 
-      const controller = new AbortController();
+      const controller = trackNet(new AbortController(), owner);
       const timer = setTimeout(() => controller.abort(), 30000);
       aiRequestInFlight = true;
 
@@ -4666,11 +5064,13 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         return data?.choices?.[0]?.message?.content || '(Tidak ada balasan teks)';
       } catch (err) {
         if (err.name === 'AbortError') {
+          if (Date.now() - netCancelledAt < 2000) throw new Error('Dibatalkan: saklar OFF ditekan.');
           throw new Error('Waktu tunggu habis (30 detik). Periksa koneksi internet atau penyedia AI.');
         }
         throw err;
       } finally {
         aiRequestInFlight = false;
+        inFlightNet.delete(controller);
         clearTimeout(timer);
       }
     }
@@ -4733,6 +5133,10 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         showToast(`Staf "${staff.headName}" sedang OFF atau master power OFF. Aktifkan dulu.`);
         return;
       }
+      if (!urlEntry.active) {
+        showToast(`${urlEntry.label} sedang OFF. Aktifkan dulu sebelum uji koneksi.`);
+        return;
+      }
       const cmdId = generateCommandId();
       const payload = {
         staf: staff.code,
@@ -4741,7 +5145,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         caption: 'Tes koneksi singkat dari AI Agent Cecep',
         id_perintah: cmdId
       };
-      const controller = new AbortController();
+      const controller = trackNet(new AbortController(), staff.code);
       const timer = setTimeout(() => controller.abort(), 30000);
       try {
         const res = await fetch(targetUrl, {
@@ -4812,7 +5216,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         text: `Mengirim tugas ke Make (${urlEntry.label})... Menunggu balasan maksimal 30 detik.`
       });
 
-      const controller = new AbortController();
+      const controller = trackNet(new AbortController(), staff.code);
       const timer = setTimeout(() => controller.abort(), 30000);
 
       try {
@@ -4905,7 +5309,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
             apiKey: runtimeConfig.aiApiKey
           });
           if (prog.blocked) throw new Error(prog.reason);
-          draftText = await callConfiguredAI(userIdea, prog.systemPrompt);
+          draftText = await callConfiguredAI(userIdea, prog.systemPrompt, staff.code);
         } catch (err) {
           appendChatBubble({ sender: 'Admin AI', roleTag: `#${cmdId}`, text: `Gagal membuat draf AI: ${err.message}`, variant: 'error' });
           return;
@@ -4961,7 +5365,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       try {
         const aiRaw = await callConfiguredAI(
           `Perintah pengguna: "${rawUserCommand}"\n\nDaftar staf:\n${staffCatalog}\n\nPilih SATU kode staf paling cocok (SOS, TLS, ANL, GBR, PRD, atau LN1) dan tulis pertanyaan konfirmasi singkat untuk pemilik. Balas HANYA dalam format JSON valid:\n{"kode":"SOS","folder":"A","pertanyaan":"Maksudnya Ainun memposting ke Facebook (Folder A), benar?"}`,
-          'Kamu adalah Admin AI koordinator. Jangan pernah menjalankan tugas; selalu minta konfirmasi pemilik.'
+          'Kamu adalah Admin AI koordinator. Jangan pernah menjalankan tugas; selalu minta konfirmasi pemilik.', 'ADM'
         );
         const jsonMatch = aiRaw.match(/\{[\s\S]*\}/);
         const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : { kode: 'SOS', folder: 'A', pertanyaan: `Maksudnya menugaskan Ainun untuk "${rawUserCommand}", benar?` };
@@ -5069,8 +5473,14 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
     }
 
     async function saveSummaryToGoogleFile(summaryObj, forceDownloadFallback = true) {
-      if (!runtimeConfig.powerOn) {
-        showToast('Saklar utama OFF. Penyimpanan webhook diblokir.');
+      const blockReason = webhookBlockReason();
+      if (blockReason) {
+        if (forceDownloadFallback) {
+          downloadSummaryAsWordDoc(summaryObj);
+          showToast(blockReason + ' Ringkasan diunduh sebagai file Word.');
+        } else {
+          showToast(blockReason);
+        }
         return false;
       }
       const webhookUrl = getGoogleDocWebhookUrl();
@@ -5084,7 +5494,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         return false;
       }
 
-      const controller = new AbortController();
+      const controller = trackNet(new AbortController());
       const timer = setTimeout(() => controller.abort(), 30000);
       try {
         const response = await fetch(webhookUrl, {
@@ -5122,10 +5532,10 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       const modeSelect = document.getElementById('chatSummaryMode');
       const editor = document.getElementById('chatSummaryWebhookEditor');
       const urlInput = document.getElementById('chatSummaryWebhookUrl');
-      const openBtn = document.getElementById('chatSummaryWebhookBtn');
-      const saveBtn = document.getElementById('chatSummaryWebhookSave');
+            const saveBtn = document.getElementById('chatSummaryWebhookSave');
       const cancelBtn = document.getElementById('chatSummaryWebhookCancel');
-      if (!modeSelect || !editor || !urlInput || !openBtn || !saveBtn || !cancelBtn) return;
+      if (!modeSelect || !editor || !urlInput || !saveBtn || !cancelBtn) return;
+      urlInput.value = getGoogleDocWebhookUrl();
 
       modeSelect.value = getChatSummaryMode();
       modeSelect.addEventListener('change', () => {
@@ -5141,15 +5551,10 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         }
       });
 
-      openBtn.addEventListener('click', () => {
-        urlInput.value = getGoogleDocWebhookUrl();
-        editor.classList.toggle('hidden');
-      });
-      cancelBtn.addEventListener('click', () => editor.classList.add('hidden'));
+      cancelBtn.addEventListener('click', () => { urlInput.value = getGoogleDocWebhookUrl(); });
       saveBtn.addEventListener('click', () => {
         try {
           setGoogleDocWebhookUrl(urlInput.value);
-          editor.classList.add('hidden');
           showToast('URL Google berhasil disimpan di perangkat ini.');
         } catch (error) {
           showToast(error.message || 'URL tidak valid.');
@@ -5175,7 +5580,31 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       bubbleEl.appendChild(action);
     }
 
-    initChatSummaryControls();
+    /* Gulir sentuh cadangan: daftar pesan dan panel bawah tetap bisa digulir di HP */
+    (function enableTouchScroll() {
+      let scroller = null;
+      let lastY = 0;
+      document.addEventListener('touchstart', (e) => {
+        const box = e.target.closest ? e.target.closest('#chatBubbleList, #drawerBody') : null;
+        scroller = (box && e.touches.length === 1) ? box : null;
+        if (scroller) lastY = e.touches[0].clientY;
+      }, { passive: true });
+      document.addEventListener('touchmove', (e) => {
+        if (!scroller || e.touches.length !== 1) return;
+        const y = e.touches[0].clientY;
+        scroller.scrollTop += lastY - y;
+        lastY = y;
+        if (scroller.scrollHeight > scroller.clientHeight) e.preventDefault();
+      }, { passive: false });
+      document.addEventListener('touchend', () => { scroller = null; }, { passive: true });
+    })();
+
+    chatLogStore.forEach((e) => appendChatBubble({ ...e, _restore: true }));
+    if (chatLogStore.length) chatBubbleList.scrollTop = chatBubbleList.scrollHeight;
+
+    /* Editor URL kini ada di panel Pengaturan (dimuat setelah skrip ini), jadi pasang setelah DOM siap */
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initChatSummaryControls);
+    else initChatSummaryControls();
 
     document.getElementById('commandForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -5274,6 +5703,14 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         return;
       }
 
+      const offReason = webhookBlockReason();
+      if (offReason) {
+        appendChatBubble({ sender: 'Sistem', text: offReason + ' Aktifkan dulu di Menu Admin Staf.', variant: 'error' });
+        setChatMode('chat');
+        hasActiveTask = false;
+        return;
+      }
+
       const matched = matchStaffByKeywordOrName(raw);
       if (matched) {
         const ag = agents.find((a) => a.staff.code === matched.staff.code);
@@ -5313,11 +5750,20 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       });
     });
 
+    function renderSpeedBtn() {
+      const btn = document.getElementById('speedBtn');
+      btn.textContent = `${simSpeed}x`;
+      btn.classList.toggle('bg-[#1a73e8]', simSpeed > 1);
+      btn.classList.toggle('text-white', simSpeed > 1);
+    }
+    simSpeed = runtimeConfig.siklus.kecepatan;
+    renderSpeedBtn();
+
     document.getElementById('speedBtn').addEventListener('click', () => {
       simSpeed = simSpeed === 1 ? 2 : 1;
-      document.getElementById('speedBtn').textContent = `${simSpeed}x`;
-      document.getElementById('speedBtn').classList.toggle('bg-[#1a73e8]', simSpeed > 1);
-      document.getElementById('speedBtn').classList.toggle('text-white', simSpeed > 1);
+      runtimeConfig.siklus.kecepatan = simSpeed;
+      persistProfilePrefs();
+      renderSpeedBtn();
       showToast(`Kecepatan simulasi: ${simSpeed}x`);
     });
 
@@ -5365,6 +5811,12 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         var el = document.getElementById(id);
         if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
       });
+      if (keepId !== 'phoneSettings') {
+        var psEl = document.getElementById('phoneSettings');
+        if (psEl) psEl.classList.remove('open');
+        document.body.classList.remove('settings-sheet-open');
+      }
+      if (keepId !== 'infoDrawer' && typeof activePanel !== 'undefined') activePanel = null;
       if (keepId !== 'phoneSettings' && typeof setSettingsOpen === 'function') {
         try { setSettingsOpen(false); } catch (e) {}
       }
@@ -5404,7 +5856,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
           return `
             <div data-focus-id="${a.staff.code}" class="focus-row cursor-pointer p-2.5 rounded-xl bg-slate-100 hover:bg-blue-50 border border-slate-200 flex items-center justify-between gap-2 transition">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="text-base">${a.staff.statusIcon}</span>
+                <span class="text-base">${escapeHtml(getStaffIcon(a.staff.code))}</span>
                 <div class="min-w-0">
                   <div class="font-bold text-slate-900 truncate">${escapeHtml(a.staff.headName)} <span class="text-[#1a73e8]">(${escapeHtml(a.staff.deskDivision)})</span></div>
                   <div class="text-[11px] text-slate-600 truncate">${escapeHtml(a.staff.lockedRole)}</div>
@@ -5422,6 +5874,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
             if (!pack) return;
             const nextActive = !pack.active;
             pack.active = nextActive;
+            if (!nextActive) abortStaffNet(code);
             if (!nextActive && Array.isArray(pack.urls)) {
               pack.urls.forEach((u) => { u.active = false; });
             }
@@ -5501,7 +5954,9 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
             <span class="font-semibold text-slate-800">Tampilkan Ikon Status</span>
             <input type="checkbox" id="toggleStatusChk" ${statusIconsVisible ? 'checked' : ''} class="w-4 h-4 accent-[#1a73e8]" />
           </label>
+          ${staffEmojiSectionHtml()}
         `;
+        bindStaffEmojiUI();
         document.getElementById('toggleLabelsChk').addEventListener('change', (e) => {
           labelsVisible = e.target.checked;
           runtimeConfig.labelsVisible = labelsVisible;
@@ -5557,6 +6012,31 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       setTimeout(handleResize, 320);
     });
 
+    /* Lampu status rekam: hijau = siap, merah berkedip = sedang merekam */
+    const recActive = { screen: false, canvas: false };
+    let recStartedAt = 0;
+    let recTimerId = null;
+    function setRecState(kind, on) {
+      recActive[kind] = on;
+      const lamp = document.getElementById(kind === 'screen' ? 'recScreenLamp' : 'recCanvasLamp');
+      if (lamp) lamp.classList.toggle('on', on);
+      const any = recActive.screen || recActive.canvas;
+      const chip = document.getElementById('hdrRecChip');
+      if (any && !recTimerId) {
+        recStartedAt = Date.now();
+        const tick = () => {
+          const sec = Math.floor((Date.now() - recStartedAt) / 1000);
+          document.getElementById('hdrRecText').textContent = `REC ${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+        };
+        tick();
+        recTimerId = setInterval(tick, 1000);
+      } else if (!any && recTimerId) {
+        clearInterval(recTimerId);
+        recTimerId = null;
+      }
+      if (chip) chip.style.display = any ? 'flex' : 'none';
+    }
+
     /* Perekam Video */
     let screenRecorder = null;
     let screenChunks = [];
@@ -5585,10 +6065,12 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
           a.download = 'Rekaman-AI-Agent-Cecep.webm';
           a.click();
           recScreenText.textContent = 'Rekam Layar';
+          setRecState('screen', false);
           showToast('Video rekaman layar berhasil diunduh.');
         };
         screenRecorder.start();
         recScreenText.textContent = 'Stop Rekam';
+        setRecState('screen', true);
       } catch (err) {
         showToast('Rekam layar dibatalkan.');
       }
@@ -5616,10 +6098,12 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
           a.download = 'Kanvas-3D-AI-Agent-Cecep.webm';
           a.click();
           recCanvasText.textContent = 'Rekam Kanvas';
+          setRecState('canvas', false);
           showToast('Video kanvas 3D berhasil diunduh.');
         };
         canvasRecorder.start();
         recCanvasText.textContent = 'Stop Kanvas';
+        setRecState('canvas', true);
       } catch (err) {
         showToast('Rekam kanvas tidak didukung browser ini.');
       }
@@ -6135,12 +6619,43 @@ body.settings-sheet-open #infoDrawer{display:none!important}
   bottom:calc(168px + env(safe-area-inset-bottom))!important;
   z-index:46;
 }
+/* Urutan lapisan: dock 60 < panel bawah 65 < Menu Admin 80 < kartu lisensi 9999 */
+#phoneDock{z-index:60!important}
+#infoDrawer,#phoneSettings,#chatBubbleDrawer{z-index:65!important}
+#agentUrlModal{z-index:80!important}
+/* Ruang Komunikasi setinggi 40% layar; daftar pesan mengisi ruang dan bisa digulir */
+#chatBubbleDrawer{height:40vh!important;height:40dvh!important;max-height:40vh!important;max-height:40dvh!important}
+/* Panel bawah: isi bisa digulir (flex child wajib min-h-0 agar tidak macet) */
+#drawerBody{min-height:0;overscroll-behavior:contain}
+#infoDrawer{touch-action:pan-y}
+#infoDrawer{height:40dvh!important;display:flex;flex-direction:column}
+#drawerBody{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#chatBubbleList{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
+#chatBubbleDrawer{display:flex;flex-direction:column}
+/* Akar masalah tumpukan: aturan display:flex pada #id mengalahkan .hidden Tailwind, sehingga panel selalu tampil */
+#chatBubbleDrawer.hidden,#infoDrawer.hidden{display:none!important}
+/* Gelembung menempel ke panel kontrol bawah: sudut bawah rata, tanpa garis bawah */
+#chatBubbleDrawer{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom-width:0!important;box-shadow:0 -6px 18px rgba(0,0,0,.25)!important}
+#chatBubbleList{padding:8px 10px!important}
+#modeChatBtn,#modeCmdBtn{padding-left:3px!important;padding-right:3px!important;font-size:9.5px!important}
+#toggleChatDrawerBtn{padding-left:6px!important;padding-right:6px!important}
+#bubbleWebhookControlBar{gap:4px!important}
+/* Semua panel bawah selebar gelembung: 12 px kiri-kanan (366 px di layar 390 px) */
+#quickSheet{left:12px!important;right:12px!important;width:auto!important}
+#infoDrawer{left:12px!important;right:12px!important;width:auto!important}
+#phoneSettings{left:12px!important;right:12px!important;width:auto!important}
+#chatBubbleDrawer:not(.hidden) ~ #quickSheet{border-top-left-radius:0!important;border-top-right-radius:0!important;border-top-width:0!important}
+/* Panel bawah dan lembar gelembung: terkunci 436 px, menempel di kiri */
+#quickSheet,#infoDrawer,#phoneSettings,#chatBubbleDrawer{left:0!important;right:auto!important;margin-left:0!important;margin-right:0!important;width:436px!important;max-width:100vw!important;box-sizing:border-box}
+
 #phoneDock{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:space-around;align-items:center;padding:6px 14px calc(6px + env(safe-area-inset-bottom));background:rgba(15,23,42,.96);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.08)}
 #phoneDock button{position:relative;background:none;border:0;color:#cbd5e1;-webkit-tap-highlight-color:transparent;transition:color .15s,transform .1s;cursor:pointer}
 #phoneDock button:hover,#phoneDock button.dock-active{color:#38bdf8}
 #phoneDock .sq{width:36px;height:36px;display:grid;place-items:center;background:transparent!important}
 #phoneDock .sq svg{width:21px;height:21px;stroke-width:2}
 #phoneDock button:active{transform:scale(.88)}
+/* Dock navigasi bawah: terkunci 436 px, menempel di kiri */
+#phoneDock{left:0!important;right:auto!important;margin:0!important;width:436px!important;max-width:100vw!important;box-sizing:border-box}
 
 /* Menu Setting 40% Layar HP */
 #phoneSettings{
@@ -6207,6 +6722,11 @@ body.settings-sheet-open #infoDrawer{display:none!important}
 .ps-savebar{position:sticky;bottom:-18px;z-index:4;background:#0f172a;padding:8px 0}
 @media (max-height:500px){#phoneSettings{height:70dvh;max-height:70dvh}}
 
+/* Lampu rekam: hijau = siap, merah berkedip = merekam */
+.rec-lamp{display:inline-block;width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 6px #34d399;margin-right:6px;vertical-align:middle;flex:0 0 auto}
+.rec-lamp.on{background:#ef4444;box-shadow:0 0 8px #ef4444;animation:recBlink 1s infinite}
+@keyframes recBlink{50%{opacity:.25}}
+
 </style>
 
 <nav id="phoneDock" class="ui-chrome" aria-label="Menu utama">
@@ -6222,7 +6742,7 @@ body.settings-sheet-open #infoDrawer{display:none!important}
       <button type="button" id="psBack" aria-label="Tutup Pengaturan" style="color:#fff;display:grid;place-items:center;padding:4px;border-radius:8px;background:rgba(255,255,255,.08)">
         <i data-lucide="chevron-down" class="w-5 h-5"></i>
       </button>
-      Pengaturan <span style="font-size:10px;font-weight:700;color:#38bdf8;background:rgba(56,189,248,.14);padding:2px 7px;border-radius:999px">40% Layar</span>
+      Pengaturan
     </h1>
     <button type="button" id="psFoldAllBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-300">Lipat Semua</button>
   </div>
@@ -6234,14 +6754,24 @@ body.settings-sheet-open #infoDrawer{display:none!important}
 
   <div class="ps-grp">Kantor 3D</div><div class="ps-card">
     <div class="ps-item"><button type="button" class="ps-row" data-acc="accCam"><span class="ic"><i data-lucide="camera"></i></span><span>Kamera</span><span class="arr">›</span></button><div class="ps-acc" id="accCam"></div></div>
-    <div class="ps-item"><button type="button" class="ps-row" data-acc="accSim"><span class="ic"><i data-lucide="play"></i></span><span>Simulasi &amp; Suara</span><span class="arr">›</span></button><div class="ps-acc" id="accSim"></div></div>
-    <div class="ps-item"><button type="button" class="ps-row" data-acc="accRec"><span class="ic"><i data-lucide="monitor"></i></span><span>Layar &amp; Rekam</span><span class="arr">›</span></button><div class="ps-acc" id="accRec"></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-acc="accSim"><span class="ic"><i data-lucide="play"></i></span><span>Suasana, Kecepatan &amp; Suara</span><span class="arr">›</span></button><div class="ps-acc" id="accSim"></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-acc="accRec"><span class="ic"><i data-lucide="monitor"></i></span><span>Layar &amp; Rekam Video</span><span class="arr">›</span></button><div class="ps-acc" id="accRec"></div></div>
     <div class="ps-item"><button type="button" class="ps-row" data-acc="accQuick"><span class="ic"><i data-lucide="zap"></i></span><span>Aksi Cepat</span><span class="arr">›</span></button><div class="ps-acc" id="accQuick"></div></div>
-    <div class="ps-item"><button type="button" class="ps-row" data-act="room3d"><span class="ic"><i data-lucide="building-2"></i></span><span>Tema Ruang 3D</span><span class="arr">›</span></button></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-act="room3d"><span class="ic"><i data-lucide="building-2"></i></span><span>Tampilan Ruang 3D</span><span class="arr">›</span></button></div>
   </div>
 
   <div class="ps-grp">Staf &amp; Operasi</div><div class="ps-card">
-    <div class="ps-item"><button type="button" class="ps-row" data-acc="accStatus"><span class="ic"><i data-lucide="compass"></i></span><span>Status &amp; Langkah</span><span class="arr">›</span></button><div class="ps-acc" id="accStatus"></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-acc="accStatus"><span class="ic"><i data-lucide="compass"></i></span><span>Status Sistem &amp; Langkah</span><span class="arr">›</span></button><div class="ps-acc" id="accStatus"></div></div>
+    <div class="ps-item"><button type="button" class="ps-row" data-acc="accGoogle"><span class="ic"><i data-lucide="link"></i></span><span>URL Google (Simpan Ringkasan)</span><span class="arr">›</span></button><div class="ps-acc" id="accGoogle">
+        <div id="chatSummaryWebhookEditor" class="rounded-xl border border-slate-700 bg-slate-950/90 p-2 space-y-1.5">
+          <label for="chatSummaryWebhookUrl" class="block text-[10px] font-bold text-sky-200">URL Webhook Google Docs / Make / Apps Script</label>
+          <input type="url" id="chatSummaryWebhookUrl" placeholder="https://hook... atau URL Apps Script" class="w-full h-8 px-2 rounded-lg bg-white text-slate-900 text-[10px] focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          <div class="flex justify-end gap-1.5">
+            <button type="button" id="chatSummaryWebhookCancel" class="px-2.5 py-1 rounded-lg bg-slate-700 text-[10px] font-bold">Batal</button>
+            <button type="button" id="chatSummaryWebhookSave" class="px-2.5 py-1 rounded-lg bg-[#1a73e8] text-[10px] font-bold text-white">Simpan URL</button>
+          </div>
+        </div>
+    </div></div>
     <div class="ps-item"><button type="button" class="ps-row" data-act="agents"><span class="ic"><i data-lucide="users"></i></span><span>Admin Staf &amp; URL</span><span class="arr">›</span></button></div>
     <div class="ps-item"><button type="button" class="ps-row" data-act="history"><span class="ic"><i data-lucide="history"></i></span><span>Riwayat &amp; Log</span><span class="arr">›</span></button></div>
     <div class="ps-item"><button type="button" class="ps-row" data-act="analytics"><span class="ic"><i data-lucide="trending-up"></i></span><span>Analitik &amp; Kuota</span><span class="arr">›</span></button></div>
@@ -6277,102 +6807,52 @@ body.settings-sheet-open #infoDrawer{display:none!important}
 <script>
 (function(){
   /* ===== 1. LISENSI (DUAL HASH: H53 + PURE-JS SHA-256 OFFLINE ANTI-STUCK) ===== */
-  function h53(s){
-    let a=0xdeadbeef,b=0x41c6ce57;
-    for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
-    a=Math.imul(a^(a>>>16),2246822507);a^=Math.imul(b^(b>>>13),3266489909);
-    b=Math.imul(b^(b>>>16),2246822507);b^=Math.imul(a^(a>>>13),3266489909);
-    return (4294967296*(2097151&b)+(a>>>0)).toString(36);
-  }
-  function sha256Hex(str){
-    var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-    var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-    var bytes=new TextEncoder().encode(str),len=bytes.length,bitLen=len*8;
-    var padLen=(((len+8)>>6)+1)<<6,buf=new Uint8Array(padLen);
-    buf.set(bytes);buf[len]=0x80;
-    var dv=new DataView(buf.buffer);
-    dv.setUint32(padLen-8,Math.floor(bitLen/4294967296),false);
-    dv.setUint32(padLen-4,bitLen>>>0,false);
-    var W=new Uint32Array(64);
-    for(var i=0;i<padLen;i+=64){
-      for(var t=0;t<16;t++)W[t]=dv.getUint32(i+t*4,false);
-      for(var t=16;t<64;t++){
-        var s0=((W[t-15]>>>7)|(W[t-15]<<25))^((W[t-15]>>>18)|(W[t-15]<<14))^(W[t-15]>>>3);
-        var s1=((W[t-2]>>>17)|(W[t-2]<<15))^((W[t-2]>>>19)|(W[t-2]<<13))^(W[t-2]>>>10);
-        W[t]=(W[t-16]+s0+W[t-7]+s1)>>>0;
-      }
-      var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
-      for(var t=0;t<64;t++){
-        var S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));
-        var ch=(e&f)^(~e&g);
-        var temp1=(h+S1+ch+K[t]+W[t])>>>0;
-        var S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));
-        var maj=(a&b)^(a&c)^(b&c);
-        var temp2=(S0+maj)>>>0;
-        h=g;g=f;f=e;e=(d+temp1)>>>0;d=c;c=b;b=a;a=(temp1+temp2)>>>0;
-      }
-      H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;
-      H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0;
+  /* Lisensi per perangkat: kode = tanda tangan ECDSA atas ID perangkat */
+  var PUB={"kty":"EC","crv":"P-256","x":"3ZZkODlev-dxcWxOky_IrsB1PqmX_eBXxs0NDW4hLy4","y":"I_7MdNRzqrY54KmhvCYfYv0UcW6fMnxFWrwPcMZCl-E"};
+  var LK='ai_agent_cecep_lic_v2', IK='ai_agent_cecep_dev_v1', gate=document.getElementById('licenseGate');
+  var errEl=document.getElementById('licErr'), inp=document.getElementById('licInput');
+  function devId(){
+    var id='';try{id=localStorage.getItem(IK)||'';}catch(e){}
+    if(!/^[0-9A-F]{12}$/.test(id)){
+      id=Array.from(crypto.getRandomValues(new Uint8Array(6)),function(v){return ('0'+v.toString(16)).slice(-2);}).join('').toUpperCase();
+      try{localStorage.setItem(IK,id);}catch(e){}
     }
-    return Array.from(H).map(function(v){return ('00000000'+v.toString(16)).slice(-8);}).join('');
+    return id;
   }
-
-  var HASHES=['7r9mq7f5wp'];
-  var SHA256_HASHES=[
-    '960e5c663bfd870c4065ff14ef37a96cc9d72078a33e19b819baee362c9862c6'
-  ];
-  var LK='ai_agent_cecep_lic_v1', gate=document.getElementById('licenseGate');
-  function norm(v){return String(v||'').trim().toUpperCase();}
-  function isHashValid(val){
-    if(!val)return false;
-    var low=String(val).trim().toLowerCase();
-    return HASHES.indexOf(low)>-1 || SHA256_HASHES.indexOf(low)>-1;
+  var ID=devId();
+  function verify(code){
+    if(!window.crypto||!crypto.subtle)return Promise.reject(new Error('insecure'));
+    var raw;try{raw=Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')),function(x){return x.charCodeAt(0);});}catch(e){return Promise.resolve(false);}
+    return crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']).then(function(key){
+      return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,raw,new TextEncoder().encode(ID));
+    });
   }
-  function licOk(){
-    try{return isHashValid(localStorage.getItem(LK));}catch(e){return false;}
-  }
+  function show(ok){gate.style.display=ok?'none':'flex';var l=document.getElementById('psLic');if(l)l.textContent=ok?'Aktif':'Belum aktif';}
+  var NOHTTPS='Lisensi hanya bisa diperiksa lewat alamat HTTPS.';
   function refreshLic(){
-    var ok=licOk();
-    gate.style.display=ok?'none':'flex';
-    var l=document.getElementById('psLic');
-    if(l)l.textContent=ok?'Aktif':'Belum aktif';
+    var c='';try{c=localStorage.getItem(LK)||'';}catch(e){}
+    show(false);
+    if(c)verify(c).then(show,function(){errEl.textContent=NOHTTPS;});
   }
+  var info=document.createElement('div');
+  info.style.cssText='margin:0 0 10px;color:#e2e8f0;font-size:13px;user-select:all';
+  info.textContent='ID Perangkat: '+ID;
+  inp.parentNode.insertBefore(info,inp);
   document.getElementById('licBtn').onclick=function(){
-    var raw=document.getElementById('licInput').value;
-    var clean=norm(raw);
-    if(!clean){
-      document.getElementById('licErr').textContent='Masukkan kode lisensi terlebih dahulu.';
-      return;
-    }
-    var hLegacy=h53(clean);
-    var hSha=sha256Hex(clean);
-    var matchedHash='';
-    if(HASHES.indexOf(hLegacy)>-1) matchedHash=hLegacy;
-    else if(SHA256_HASHES.indexOf(hSha)>-1) matchedHash=hSha;
-
-    if(matchedHash){
-      try{localStorage.setItem(LK,matchedHash);}catch(e){}
-      document.getElementById('licErr').textContent='';
-      document.getElementById('licInput').value='';
-      refreshLic();
-    }else{
-      document.getElementById('licErr').textContent='Kode lisensi tidak valid. Periksa kembali kode Anda.';
-    }
+    var code=inp.value.replace(/\s+/g,'');
+    if(!code){errEl.textContent='Masukkan kode lisensi terlebih dahulu.';return;}
+    verify(code).then(function(ok){
+      if(!ok){errEl.textContent='Kode tidak cocok untuk perangkat ini.';return;}
+      try{localStorage.setItem(LK,code);}catch(e){}
+      errEl.textContent='';inp.value='';show(true);
+    },function(){errEl.textContent=NOHTTPS;});
   };
   document.getElementById('licClearCacheBtn').onclick=function(){
     try{localStorage.removeItem(LK);}catch(e){}
-    document.getElementById('licInput').value='';
-    document.getElementById('licErr').textContent='Cache lisensi dibersihkan.';
-    refreshLic();
+    inp.value='';errEl.textContent='Cache lisensi dibersihkan.';show(false);
   };
-  document.getElementById('licInput').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('licBtn').click();});
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('licBtn').click();});
+  refreshLic();
 
   /* ===== 2. TEMA WARNA ===== */
   var TK='ai_agent_cecep_theme_v1', root=document.documentElement;
@@ -6426,7 +6906,6 @@ body.settings-sheet-open #infoDrawer{display:none!important}
 
   function tutupSemuaKartuLipatan(tutupPanelUtama){
     tutupKartuLipatanPengaturan();
-    tutupKartuLipatanStaf();
 
     var qaBody=document.getElementById('quickActionsFoldBody');
     var qaBtn=document.getElementById('toggleQuickActionsFoldBtn');
@@ -6478,9 +6957,10 @@ body.settings-sheet-open #infoDrawer{display:none!important}
     cmd:function(){
       setSettingsOpen(false);
       var willOpen=qs?qs.classList.contains('hidden'):true;
+      if(willOpen)closeAllOverlaysExcept('quickSheet');
       setCmdPanelOpen(willOpen);
       if(willOpen){
-        if(chatDrawer && typeof bubbleCounter!=='undefined' && bubbleCounter>0){
+        if(chatDrawer && ((typeof bubbleCounter!=='undefined' && bubbleCounter>0) || (typeof getTaskLogCount==='function' && getTaskLogCount()>0))){
           chatDrawer.classList.remove('hidden');
           if(typeof setLampState==='function')setLampState('green');
         }
@@ -6493,6 +6973,7 @@ body.settings-sheet-open #infoDrawer{display:none!important}
     set:function(){
       setCmdPanelOpen(false);
       var willOpen=!ps.classList.contains('open');
+      if(willOpen)closeAllOverlaysExcept('phoneSettings');
       if(!willOpen)tutupKartuLipatanPengaturan();
       setSettingsOpen(willOpen);
     }
@@ -6584,15 +7065,53 @@ body.settings-sheet-open #infoDrawer{display:none!important}
     });
   });
 
+  var PS_KW={
+    accProfile:'profil nama foto logo peran manager tempat kerja avatar tagline',
+    accCam:'kamera zoom perbesar perkecil fokus gembok kunci sorot jauh utama manager reset sudut',
+    accSim:'simulasi suara suasana siang sore pagi cahaya tema waktu kecepatan 1x 2x jeda lanjut pause bunyi efek siklus',
+    accRec:'layar rekam video bersih kecil penuh model 3d kanvas record lampu merah hijau',
+    accQuick:'aksi cepat laporan rapat kualitas qc duduk istirahat',
+    accStatus:'status sistem langkah online jam tanggal standby simulasi lanjut',
+    accColor:'warna aksen tema pelangi biru korporat monokrom kustom reset',
+    room3d:'tampilan ruang 3d tema label nama ikon status papan skala emoji',
+    agents:'admin staf url webhook api make kartu paket data',
+    history:'riwayat log perintah catatan tugas',
+    analytics:'analitik kuota operasi make',
+    glb:'model 3d glb unggah',
+    clean:'mode bersih sembunyikan ui tampilan',
+    'lic-reset':'lisensi keamanan cabut kode perangkat'
+  };
+  ps.querySelectorAll('.ps-item').forEach(function(it){
+    var k=it.querySelector('[data-acc],[data-act]');
+    var key=k&&(k.dataset.acc||k.dataset.act);
+    if(key&&PS_KW[key])it.dataset.kw=PS_KW[key];
+    else if(/lisensi/i.test(it.textContent))it.dataset.kw=PS_KW['lic-reset'];
+  });
+
   document.getElementById('psSearch').oninput=function(e){
     var q=e.target.value.toLowerCase().trim();
+    var words=q.split(/\s+/).filter(Boolean);
+    var shown=[];
     ps.querySelectorAll('.ps-item').forEach(function(r){
-      r.style.display=(!q||r.textContent.toLowerCase().indexOf(q)>-1)?'':'none';
+      var hay=(((r.querySelector('.ps-row')||r).textContent)+' '+(r.dataset.kw||'')+' '+r.textContent).toLowerCase();
+      var ok=words.every(function(w){return hay.indexOf(w)>-1;});
+      r.style.display=(!q||ok)?'':'none';
+      if(q&&ok)shown.push(r);
     });
     ps.querySelectorAll('.ps-card').forEach(function(c){
       var v=c.querySelector('.ps-item:not([style*="none"])');
       c.style.display=v?'':'none';
+      var g=c.previousElementSibling;
+      if(g&&g.classList.contains('ps-grp'))g.style.display=v?'':'none';
     });
+    tutupKartuLipatanPengaturan();
+    if(q&&shown.length<=3){
+      shown.forEach(function(r){
+        var btn=r.querySelector('[data-acc]');
+        var acc=btn&&document.getElementById(btn.dataset.acc);
+        if(acc){acc.classList.add('open');btn.classList.add('open');}
+      });
+    }
   };
 
   ps.addEventListener('click',function(e){
