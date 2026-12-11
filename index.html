@@ -453,6 +453,12 @@
               </div>
               <div>
                 <label for="aiModelInput" class="block text-slate-300 font-semibold mb-1">Nama Model (Opsional)</label>
+                <select id="aiModelPreset" class="w-full mb-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white font-semibold focus:outline-none focus:border-sky-400">
+                  <option value="">Otomatis (bawaan penyedia)</option>
+                  <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (hemat token)</option>
+                  <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+                  <option value="__custom">Nama lain (ketik di bawah)</option>
+                </select>
                 <input type="text" id="aiModelInput" placeholder="Otomatis sesuai penyedia" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
               </div>
             </div>
@@ -2384,6 +2390,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
     function isiFormProfil() {
       document.getElementById('aiProviderSelect').value = runtimeConfig.aiProvider || 'gemini';
       document.getElementById('aiModelInput').value = runtimeConfig.aiModel || '';
+      syncModelPreset();
       document.getElementById('aiGlobalApiKeyInput').value = runtimeConfig.aiApiKey || '';
       document.getElementById('boardLine1Input').value = runtimeConfig.boardLine1 || 'AI AGENT - CECEP';
       document.getElementById('boardLine2Input').value = runtimeConfig.boardLine2 || 'Bekerja Cerdas,';
@@ -4986,6 +4993,24 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
     /* Hemat token: batas keluaran + aturan singkat untuk semua penyedia */
     const AI_MAX_OUT_TOKENS = 400;
     const AI_LENGTH_RULE = '[ATURAN PANJANG] Jawab ringkas, maksimal 80 kata, tanpa tabel dan tanpa pembuka/penutup, kecuali pengguna secara eksplisit meminta jawaban panjang atau tabel.';
+
+    /* Pilihan cepat model: mengisi kolom nama model; Flash Lite otomatis memilih penyedia Gemini */
+    function syncModelPreset() {
+      const sel = document.getElementById('aiModelPreset');
+      const inp = document.getElementById('aiModelInput');
+      if (!sel || !inp) return;
+      const v = inp.value.trim();
+      sel.value = [...sel.options].some((o) => o.value === v) ? v : (v ? '__custom' : '');
+    }
+    document.addEventListener('change', (e) => {
+      if (!e.target || e.target.id !== 'aiModelPreset') return;
+      const inp = document.getElementById('aiModelInput');
+      const v = e.target.value;
+      if (v === '__custom') { inp.focus(); return; }
+      inp.value = v;
+      if (v.startsWith('gemini')) document.getElementById('aiProviderSelect').value = 'gemini';
+    });
+    document.addEventListener('input', (e) => { if (e.target && e.target.id === 'aiModelInput') syncModelPreset(); });
 
     async function callConfiguredAI(promptText, systemInstruction = '', owner = '') {
       const blockMsg = netBlockReason(owner);
