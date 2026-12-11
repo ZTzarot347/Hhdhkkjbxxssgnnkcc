@@ -330,13 +330,50 @@
     }
     #chatBubbleDrawer {
       bottom: max(0.5rem, env(safe-area-inset-bottom));
-      max-height: 60vh;
+      height: min(68vh, 680px);
+      max-height: 68dvh;
+      min-height: 180px;
       z-index: 45;
+      flex-direction: column;
+      overscroll-behavior: contain;
+    }
+    #chatDrawerHeader { flex: 0 0 auto; }
+    #chatBubbleList {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      scrollbar-gutter: stable;
+    }
+    #agentUrlModal > section {
+      max-height: 92dvh;
+      min-height: 0;
+    }
+    #agentUrlRows, #inlineBoardPopover, #quickSheet {
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    #inlineBoardPopover {
+      max-height: min(78dvh, 620px);
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+    .draft-edit-area {
+      min-height: 96px;
+      max-height: 38dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
     }
     @media (min-width: 641px) {
       #chatBubbleDrawer {
         bottom: 1.5rem;
-        max-height: 65vh;
+        height: min(68vh, 720px);
+        max-height: 72dvh;
       }
     }
     #inlineBoardPopover { z-index: 42; }
@@ -5677,6 +5714,51 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       return '';
     }
 
+    // Persetujuan eksplisit sebelum tugas percakapan diteruskan ke staf.
+    let approvedChatTask = null;
+
+    async function requestChatTaskConfirmation(raw) {
+      const cmdId = generateCommandId();
+      appendChatBubble({ sender: 'Administrator', roleTag: `Analisis tugas · #${cmdId}`, text: 'Mengidentifikasi tujuan dan menyusun ringkasan tugas. Belum ada staf yang menerima atau menjalankan tugas.' });
+      const yesId = `chatTaskYes_${cmdId}`;
+      const noId = `chatTaskNo_${cmdId}`;
+      try {
+        const answer = await callConfiguredAI(
+          `Analisis pesan pengguna berikut sebagai Administrator kantor virtual. Tentukan apakah ini permintaan tugas yang perlu diteruskan ke staf. Ringkas tujuan dan hasil yang diminta dalam bahasa Indonesia, tanpa menjalankan tugas dan tanpa memilih atau menghubungi staf. Jika informasi penting kurang, sebutkan satu hal yang perlu diperjelas. Pesan: ${JSON.stringify(raw)}\nBalas hanya JSON valid: {\"ringkasan\":\"...\",\"perlu_klarifikasi\":false,\"klarifikasi\":\"...\"}`,
+          'Kamu adalah Administrator penerima tugas. Pada tahap ini hanya identifikasi dan ringkas permintaan. Dilarang menjalankan tugas atau mengirimnya ke staf sebelum persetujuan eksplisit pemilik.', 'ADM'
+        );
+        const match = answer.match(/\{[\s\S]*\}/);
+        const data = match ? JSON.parse(match[0]) : { ringkasan: answer, perlu_klarifikasi: false, klarifikasi: '' };
+        const summary = String(data.ringkasan || 'Tugas teridentifikasi, tetapi ringkasan belum tersedia.');
+        const needsClarification = Boolean(data.perlu_klarifikasi);
+        const bubble = appendChatBubble({
+          sender: 'Administrator · Konfirmasi Tugas',
+          roleTag: `Menunggu persetujuan · #${cmdId}`,
+          text: needsClarification ? `${summary}\n\nPerlu diperjelas: ${String(data.klarifikasi || 'Mohon lengkapi informasi tugas.')}` : `Ringkasan tugas:\n${summary}\n\nApakah ringkasan ini benar dan boleh diteruskan ke staf?`,
+          variant: 'draft',
+          actionsHtml: needsClarification ? '' : `
+            <button type=\"button\" id=\"${yesId}\" class=\"px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold\">Ya, teruskan</button>
+            <button type=\"button\" id=\"${noId}\" class=\"px-3 py-1.5 rounded-lg bg-slate-700 text-white text-[11px] font-bold\">Batal</button>
+          `
+        });
+        if (!needsClarification) {
+          bubble.querySelector(`#${yesId}`)?.addEventListener('click', () => {
+            bubble.querySelectorAll('button').forEach(b => { b.disabled = true; });
+            approvedChatTask = raw;
+            commandInput.value = raw;
+            document.getElementById('commandForm').requestSubmit();
+          });
+          bubble.querySelector(`#${noId}`)?.addEventListener('click', () => {
+            bubble.querySelectorAll('button').forEach(b => { b.disabled = true; });
+            appendChatBubble({ sender: 'Administrator', text: 'Tugas dibatalkan. Tidak ada staf yang ditugaskan dan tidak ada proses yang dijalankan.' });
+            hasActiveTask = false;
+          });
+        }
+      } catch (err) {
+        appendChatBubble({ sender: 'Administrator', text: `Analisis tugas gagal: ${err.message}. Tugas belum diteruskan ke staf.`, variant: 'error' });
+      }
+    }
+
     document.getElementById('commandForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const raw = commandInput.value.trim().slice(0, 300);
@@ -5688,7 +5770,9 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       hasActiveTask = true;
       agents.forEach((a) => { if (a.state === 'coffee' || a.state === 'sofa') sendToDesk(a); });
 
-      appendChatBubble({ sender: runtimeConfig.profileName || 'Cecep', roleTag: chatMode === 'chat' ? 'Obrolan' : 'Perintah', text: raw, variant: 'user' });
+      if (approvedChatTask !== raw) {
+        appendChatBubble({ sender: runtimeConfig.profileName || 'Cecep', roleTag: chatMode === 'chat' ? 'Obrolan' : 'Perintah', text: raw, variant: 'user' });
+      }
 
       if (chatMode === 'chat') {
         const localText = localChatReply(raw);
@@ -5697,6 +5781,12 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
           hasActiveTask = false;
           return;
         }
+        if (approvedChatTask !== raw) {
+          try { await requestChatTaskConfirmation(raw); }
+          finally { hasActiveTask = false; }
+          return;
+        }
+        approvedChatTask = null;
         try {
           const res = await runAgentSingleAttempt(raw, {
             apiMasterSwitch: runtimeConfig.powerOn,
@@ -5711,14 +5801,17 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
 
             const approveHookId = `approveHook_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
             const folderSelId = `folderSel_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+            const rejectHookId = `rejectHook_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
             const actionsHtml = res.showApproveWebhookBtn
               ? `
+                <div class="w-full text-[10px] text-amber-200 font-bold">PRATINJAU PUBLIKASI · Belum dikirim</div>
                 <select id="${folderSelId}" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-600 text-white text-[10px] font-bold">
                   <option value="A">Folder A</option>
                   <option value="B">Folder B</option>
                   <option value="C">Folder C</option>
                 </select>
-                <button type="button" id="${approveHookId}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[10px]">Kirim ke Make.com</button>
+                <button type="button" id="${approveHookId}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[10px]">Setujui &amp; Kirim</button>
+                <button type="button" id="${rejectHookId}" class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-extrabold text-[10px]">Tolak Draf</button>
               `
               : '';
 
@@ -5742,20 +5835,39 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
 
             if (res.showApproveWebhookBtn) {
               const hookBtn = bubbleEl.querySelector(`#${approveHookId}`);
+              const rejectBtn = bubbleEl.querySelector(`#${rejectHookId}`);
               const folderSel = bubbleEl.querySelector(`#${folderSelId}`);
               const editArea = bubbleEl.querySelector('.draft-edit-area');
               if (hookBtn) {
                 hookBtn.addEventListener('click', () => {
+                  const captionToSend = editArea ? editArea.value.trim() : res.output;
+                  if (!captionToSend) { showToast('Caption masih kosong.'); return; }
                   const sosStaff = STAFF_CONFIG.find((s) => s.code === 'SOS');
                   const sosPack = staffPacks['SOS'];
                   const chosenFolder = (folderSel?.value || detectFolderFromText(raw) || 'A').toUpperCase();
                   const urlEntry = sosPack.urls.find((u) => u.id === 'folder_' + chosenFolder.toLowerCase()) || sosPack.urls[0];
-                  const captionToSend = editArea ? editArea.value.trim() : res.output;
                   if (editArea) editArea.disabled = true;
                   if (folderSel) folderSel.disabled = true;
                   hookBtn.disabled = true;
+                  if (rejectBtn) rejectBtn.disabled = true;
                   hookBtn.textContent = 'Disetujui ✓';
+                  const status = bubbleEl.querySelector('.publication-status');
+                  if (status) status.textContent = 'Disetujui. Mengirim ke webhook...';
                   executeWebhookAfterApproval(sosStaff, urlEntry, chosenFolder, captionToSend, generateCommandId());
+                });
+              }
+              if (rejectBtn) {
+                rejectBtn.addEventListener('click', () => {
+                  if (editArea) editArea.disabled = true;
+                  if (folderSel) folderSel.disabled = true;
+                  if (hookBtn) hookBtn.disabled = true;
+                  rejectBtn.disabled = true;
+                  rejectBtn.textContent = 'Draf ditolak';
+                  const status = document.createElement('div');
+                  status.className = 'publication-status text-[10px] text-rose-300 font-bold pt-1';
+                  status.textContent = 'Draf ditolak. Tidak ada permintaan yang dikirim ke webhook.';
+                  bubbleEl.appendChild(status);
+                  recordCommandHistory({ id: generateCommandId(), staf: 'SOS', tugas: 'draf_publikasi', status: 'ditolak', pesan: 'Ditolak oleh pemilik; webhook tidak dipanggil.' });
                 });
               }
             }
