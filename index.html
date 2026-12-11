@@ -1720,7 +1720,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
 
     // 3. LEVEL 3: RESOURCE / TEMPLAT TAMBAHAN (Dimuat jika diminta)
     const AGENT_RESOURCES_L3 = {
-      "ainun-sosmed": `\n[FORMAT OUTPUT WAJIB]\nJudul Hook:\nIsi Caption:\nHashtag:\nStatus: MENUNGGU_PERSETUJUAN_MANUAL`,
+      "ainun-sosmed": `\n[FORMAT OUTPUT WAJIB]\nJudul Hook:\nIsi Caption:\nHashtag:\nStatus: MENUNGGU_PERSETUJUAN_MANUAL\nJangan menulis kalimat pembuka atau penutup di luar format ini.`,
       "siti-penulis": `\n[FORMAT SHEETS]\nKolom: Tanggal | Judul Ide | Hook | Isi Naskah Singkat | CTA`,
       "riset-pasar": `\n[FORMAT TABEL]\nGunakan kolom: Aspek | Temuan | Jenis (Fakta/Asumsi) | Rekomendasi`,
       "maya-gambar": `\n[FORMAT PROMPT GAMBAR]\nSubjek Utama:\nGaya & Warna:\nKomposisi & Rasio:\nPrompt Siap Pakai:`,
@@ -4983,6 +4983,10 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       });
     }
 
+    /* Hemat token: batas keluaran + aturan singkat untuk semua penyedia */
+    const AI_MAX_OUT_TOKENS = 400;
+    const AI_LENGTH_RULE = '[ATURAN PANJANG] Jawab ringkas, maksimal 80 kata, tanpa tabel dan tanpa pembuka/penutup, kecuali pengguna secara eksplisit meminta jawaban panjang atau tabel.';
+
     async function callConfiguredAI(promptText, systemInstruction = '', owner = '') {
       const blockMsg = netBlockReason(owner);
       if (blockMsg) throw new Error(blockMsg);
@@ -4991,6 +4995,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         throw new Error('API Key belum diisi. Buka Pengaturan, kartu Cecep, untuk menempel API Key.');
       }
       const provider = runtimeConfig.aiProvider || 'gemini';
+      const sysText = (systemInstruction ? systemInstruction + '\n\n' : '') + AI_LENGTH_RULE;
       const customModel = (runtimeConfig.aiModel || '').trim();
 
       const controller = trackNet(new AbortController(), owner);
@@ -5002,8 +5007,9 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
           const model = customModel || 'gemini-3.5-flash';
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
           const body = {
-            systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
-            contents: [{ role: 'user', parts: [{ text: promptText }] }]
+            systemInstruction: { parts: [{ text: sysText }] },
+            contents: [{ role: 'user', parts: [{ text: promptText }] }],
+            generationConfig: { maxOutputTokens: AI_MAX_OUT_TOKENS }
           };
           const res = await fetch(url, {
             method: 'POST',
@@ -5028,8 +5034,8 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
             },
             body: JSON.stringify({
               model,
-              max_tokens: 800,
-              system: systemInstruction || undefined,
+              max_tokens: AI_MAX_OUT_TOKENS,
+              system: sysText,
               messages: [{ role: 'user', content: promptText }]
             }),
             signal: controller.signal
@@ -5047,7 +5053,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         };
         const cfg = endpointMap[provider] || endpointMap.openai;
         const messages = [];
-        if (systemInstruction) messages.push({ role: 'system', content: systemInstruction });
+        messages.push({ role: 'system', content: sysText });
         messages.push({ role: 'user', content: promptText });
 
         const res = await fetch(cfg.url, {
@@ -5056,7 +5062,7 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + key
           },
-          body: JSON.stringify({ model: customModel || cfg.model, messages }),
+          body: JSON.stringify({ model: customModel || cfg.model, messages, max_tokens: AI_MAX_OUT_TOKENS }),
           signal: controller.signal
         });
         const data = await res.json();
@@ -5103,6 +5109,23 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
         }
       }
       return null;
+    }
+
+    /* Ambil hanya isi yang layak tayang: hook + caption + hashtag.
+       Label (Judul Hook/Isi Caption/Hashtag), baris Status, garis '---', dan kalimat pembuka/penutup AI dibuang. */
+    function extractPostableCaption(raw) {
+      let text = String(raw || '').replace(/\r/g, '');
+      const cut = text.search(/^\s*(?:-{3,}|\**\s*Status\s*:)/mi);
+      if (cut >= 0) text = text.slice(0, cut);
+      const labelRe = /^\s*\**\s*(Judul Hook|Isi Caption|Hashtag)\s*\**\s*:\s*\**\s*(.*)$/i;
+      const parts = []; let cur = null; let found = false;
+      text.split('\n').forEach((line) => {
+        const m = line.match(labelRe);
+        if (m) { found = true; cur = []; parts.push(cur); if (m[2].trim()) cur.push(m[2].trim()); }
+        else if (cur) cur.push(line);
+      });
+      if (!found) return text.trim();
+      return parts.map((a) => a.join('\n').trim()).filter(Boolean).join('\n\n');
     }
 
     function buildUniformWebhookPayload(staffCode, taskType, folderLetter, captionText, cmdId) {
@@ -5208,7 +5231,14 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       }
 
       const taskName = staff.isSocialFolderAgent ? 'posting_facebook' : `tugas_${staff.code.toLowerCase()}`;
-      const payload = buildUniformWebhookPayload(staff.code, taskName, folderLetter, approvedCaption, cmdId);
+      const postable = staff.isSocialFolderAgent ? extractPostableCaption(approvedCaption) : approvedCaption;
+      if (!postable.trim()) {
+        const msg = 'Caption kosong setelah dibersihkan. Make tidak dipanggil.';
+        appendChatBubble({ sender: pack.headName, text: msg, variant: 'error' });
+        recordCommandHistory({ id: cmdId, staf: staff.code, tugas: taskName, status: 'gagal', pesan: msg });
+        return;
+      }
+      const payload = buildUniformWebhookPayload(staff.code, taskName, folderLetter, postable, cmdId);
 
       appendChatBubble({
         sender: pack.headName,
@@ -5606,6 +5636,22 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initChatSummaryControls);
     else initChatSummaryControls();
 
+    /* Sapaan dan absen dijawab di perangkat tanpa memanggil AI (0 token) */
+    function localChatReply(raw) {
+      const t = String(raw || '').toLowerCase().trim();
+      if (/^(halo|hai|hi|hello|tes|test|p|selamat (pagi|siang|sore|malam)|terima kasih|makasih|thanks?)[\s!.?]*$/.test(t)) {
+        return 'Halo! Ketik topik atau perintah. Contoh: "fb: promo hari ini" untuk draf postingan.';
+      }
+      if (/\b(absen|presensi|status staf|siapa (yang )?(aktif|hadir))\b/.test(t)) {
+        const rows = STAFF_CONFIG.map((st) => {
+          const pk = staffPacks[st.code] || {};
+          return '• ' + (pk.headName || st.code) + ': ' + (isStaffActive(st.code) ? 'Aktif' : 'OFF');
+        });
+        return 'Status staf sekarang:\n' + rows.join('\n');
+      }
+      return '';
+    }
+
     document.getElementById('commandForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const raw = commandInput.value.trim().slice(0, 300);
@@ -5620,6 +5666,12 @@ Tugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
       appendChatBubble({ sender: runtimeConfig.profileName || 'Cecep', roleTag: chatMode === 'chat' ? 'Obrolan' : 'Perintah', text: raw, variant: 'user' });
 
       if (chatMode === 'chat') {
+        const localText = localChatReply(raw);
+        if (localText) {
+          appendChatBubble({ sender: 'Admin AI (lokal)', roleTag: '0 token', text: localText, variant: 'ai' });
+          hasActiveTask = false;
+          return;
+        }
         try {
           const res = await runAgentSingleAttempt(raw, {
             apiMasterSwitch: runtimeConfig.powerOn,
