@@ -1848,9 +1848,12 @@
     ];
 
     const AGENT_SKILLS_L2 = {
-      "ainun-sosmed": `Peran: Ainun, spesialis konten Facebook Page cecepshoptrip.
-ATURAN RESPON (ANTI-TANYA): Jika topik atau foto sudah ada, LANGSUNG tulis draf. Jangan bertanya. Info kurang: pakai default (nada hangat-reflektif, bahasa Indonesia santai, pembaca umum 20-45 tahun). Jangan menulis kalimat pembuka atau penutup.
-KUALITAS CAPTION: hook 1 kalimat maks 100 karakter (pertanyaan, kontras, atau pengakuan jujur). Isi 2-4 kalimat utuh, 1 ide, ada gambaran konkret, akhiri 1 ajakan komentar yang mudah dijawab. Hashtag tepat 5: 2 luas, 2 niche, 1 branded (#cecepshoptrip), tanpa spasi di dalam tag.
+      "ainun-sosmed": `Peran: Ainun, spesialis riset tren & konten Facebook Page cecepshoptrip.
+ALUR KERJA TERPUSAT (WAJIB BERURUTAN):
+1. RISET DULU: Jika ada gambar/foto, baca detail visual yang benar-benar terlihat terlebih dahulu. Lalu lakukan pencarian Google Search untuk mengecek tren, sudut pandang relevan, atau konteks terkini sesuai topik/visual (tanpa mengarang).
+2. TENTUKAN HOOK: Pilih 1 hook terbaik (1 kalimat maks 100 karakter: pertanyaan, kontras, atau pengakuan jujur) yang lahir langsung dari hasil riset & pembacaan gambar.
+3. SUSUN CAPTION & HASHTAG: Tulis isi 2-4 kalimat utuh (1 ide, gambaran konkret, akhiri 1 ajakan komentar yang mudah dijawab) dan tepat 5 hashtag (2 luas, 2 niche, 1 branded #cecepshoptrip, tanpa spasi).
+ATURAN RESPON (ANTI-TANYA): Jika topik atau foto sudah ada, LANGSUNG jalankan riset dan tulis draf. Jangan bertanya. Info kurang: pakai default (nada hangat-reflektif, bahasa Indonesia santai, pembaca umum 20-45 tahun). Jangan menulis kalimat pembuka atau penutup.
 LARANGAN di hook/isi: tanda **, kata "Pratinjau", "Judul Hook", "Isi Caption", "Draf".
 Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetujuan manual user.`,
       "siti-penulis": `Peran: Siti, Penulis Konten & Pencatat Google Sheets.\nTugas: Buat ide konten, kerangka naskah singkat, dan poin siap salin ke Google Sheets.\nAturan: Gunakan bahasa Indonesia jelas, padat, dan langsung ke inti.`,
@@ -1859,11 +1862,11 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
       "maya-gambar": `Peran: Maya, Desainer Visual & Pembuat Prompt Gambar.\nTugas: Tulis deskripsi visual dan prompt gambar yang tajam (subjek, komposisi, pencahayaan, gaya, rasio aspek) untuk aset promosi.`,
       "budi-produksi": `Peran: Budi, Koordinator Produksi Konten (CapCut).\nTugas: Susun urutan adegan (scene), teks layar, arahan sulih suara (voice-over), dan durasi singkat agar siap dirakit manual di CapCut.`,
       "staf-cadangan": `Peran: Staf Cadangan Serbaguna Kantor Virtual Cecep.\nTugas: Kerjakan tugas khusus yang diberikan secara ringkas, terstruktur, dan langsung bisa dipakai.`,
-      "admin-core": `Peran: AI Administrator Kantor Virtual.\nTugas: Jawab singkat, padat, langsung ke inti dalam bentuk poin tindakan.`
+      "admin-core": `Peran: AI Administrator & Koordinator Riset Kantor Virtual.\nAlur Kerja Terpusat: (1) Lakukan riset tren/fakta via Google Search & analisis gambar lampiran lebih dulu, (2) tentukan sudut pandang/hook terbaik, (3) susun jawaban/draf singkat, padat, dan langsung ke inti dalam bentuk poin tindakan.`
     };
 
     const AGENT_RESOURCES_L3 = {
-      "ainun-sosmed": `\n[FORMAT OUTPUT WAJIB]\nBalas HANYA JSON valid, tanpa markdown dan tanpa blok kode:\n{"hook":"...","isi":"...","hashtag":["#a","#b","#c","#d","#cecepshoptrip"]}`,
+      "ainun-sosmed": `\n[FORMAT OUTPUT WAJIB]\nBalas HANYA JSON valid, tanpa markdown dan tanpa blok kode:\n{"riset":"ringkasan hasil riset Google & pembacaan visual 1-2 kalimat","hook":"...","isi":"...","hashtag":["#a","#b","#c","#d","#cecepshoptrip"]}`,
       "siti-penulis": `\n[FORMAT SHEETS]\nKolom: Tanggal | Judul Ide | Hook | Isi Naskah Singkat | CTA`,
       "riset-pasar": `\n[FORMAT TABEL]\nGunakan kolom: Aspek | Temuan | Jenis (Fakta/Asumsi) | Rekomendasi`,
       "maya-gambar": `\n[FORMAT PROMPT GAMBAR]\nSubjek Utama:\nGaya & Warna:\nKomposisi & Rasio:\nPrompt Siap Pakai:`,
@@ -1942,6 +1945,9 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
       const isi = ainunTrimBody(ainunClean(j.isi));
       const tags = ainunCompleteTags(ainunNormTags(j.hashtag));
       return (hook + '\n\n' + isi + '\n\n' + tags.join(' ')).trim();
+    }
+    function ainunRisetFromJson(j) {
+      return j && j.riset ? ainunClean(j.riset) : '';
     }
     function sanitizeSocialCaption(raw) {
       let t = ainunClean(String(raw || '').replace(/\r/g, ''));
@@ -2067,21 +2073,26 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
     })();
 
     async function generateSocialPost(userPrompt, systemPrompt, imageObj = null) {
-      let umpan = ''; let terakhir = ''; let masalah = [];
+      let umpan = ''; let terakhir = ''; let riset = ''; let masalah = [];
       for (let i = 1; i <= AINUN_MAX_TRY; i++) {
         const mentah = await callConfiguredAI(
-          'Topik: ' + userPrompt + umpan,
+          'Topik & Langkah (1. Riset Google/Visual dulu, 2. Hook, 3. Caption): ' + userPrompt + umpan,
           systemPrompt,
           'SOS',
-          { expectJson: true, imageObj, skipHistory: true }
+          { expectJson: true, imageObj, skipHistory: true, useGoogleSearch: true }
         );
         const j = ainunExtractJson(mentah);
-        terakhir = j ? ainunFromJson(j) : sanitizeSocialCaption(mentah);
+        if (j) {
+          terakhir = ainunFromJson(j);
+          riset = ainunRisetFromJson(j) || riset;
+        } else {
+          terakhir = sanitizeSocialCaption(mentah);
+        }
         masalah = ainunQualityCheck(terakhir);
-        if (!masalah.length) return { teks: terakhir, valid: true, masalah: [], percobaan: i };
-        umpan = '\n\nPerbaiki: ' + masalah.join('; ') + '. Balas JSON saja.';
+        if (!masalah.length) return { teks: terakhir, riset, valid: true, masalah: [], percobaan: i };
+        umpan = '\n\nPerbaiki: ' + masalah.join('; ') + '. Balas JSON saja lengkap dengan kunci riset, hook, isi, hashtag.';
       }
-      return { teks: terakhir, valid: !ainunHardCheck(terakhir).length, masalah, percobaan: AINUN_MAX_TRY };
+      return { teks: terakhir, riset, valid: !ainunHardCheck(terakhir).length, masalah, percobaan: AINUN_MAX_TRY };
     }
 
     function bindSocialApprovalGuard(editArea, approveBtn, statusEl) {
@@ -2266,11 +2277,15 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
             const sk = toolRes.skill;
             const sysP = buildSkillSystemPrompt(sk, toolRes.refinedTask, 'GEMINI_TOOL_CALL');
             let out; let mp = null;
+            let risetOut = '';
             if (sk.id === 'ainun-sosmed') {
               mp = await resolveSocialMedia(toolRes.refinedTask, imageObj);
-              out = (await generateSocialPost(toolRes.refinedTask + mp.note, sysP, mp.imageObj)).teks;
+              const spRes = await generateSocialPost(toolRes.refinedTask + mp.note, sysP, mp.imageObj);
+              out = spRes.teks;
+              risetOut = spRes.riset || '';
             } else {
-              out = await callConfiguredAI(toolRes.refinedTask, sysP, sk.staffCode, { imageObj });
+              const needSearch = ['riset-pasar', 'siti-penulis', 'admin-core'].includes(sk.id);
+              out = await callConfiguredAI(toolRes.refinedTask, sysP, sk.staffCode, { imageObj, useGoogleSearch: needSearch });
             }
             return {
               status: 'SUCCESS',
@@ -2281,6 +2296,7 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
               estimatedSystemTokens: Math.ceil(sysP.length / 4),
               showApproveWebhookBtn: sk.id === 'ainun-sosmed',
               output: out,
+              riset: risetOut,
               media: mp ? mp.media : null,
               mediaNote: mp ? mp.notice : ''
             };
@@ -2292,12 +2308,15 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
           return { status: 'BLOCKED', message: `Staf "${nm}" sedang OFF. Aktifkan dulu di Menu Admin Staf.` };
         }
 
-        let replyText; let mp2 = null;
+        let replyText; let risetText = ''; let mp2 = null;
         if (route.skillId === 'ainun-sosmed') {
           mp2 = await resolveSocialMedia(userPrompt, imageObj);
-          replyText = (await generateSocialPost(userPrompt + mp2.note, route.systemPrompt, mp2.imageObj)).teks;
+          const spRes2 = await generateSocialPost(userPrompt + mp2.note, route.systemPrompt, mp2.imageObj);
+          replyText = spRes2.teks;
+          risetText = spRes2.riset || '';
         } else {
-          replyText = await callConfiguredAI(userPrompt, route.systemPrompt, route.staffCode || 'ADM', { imageObj });
+          const needSearch2 = ['riset-pasar', 'siti-penulis', 'admin-core'].includes(route.skillId);
+          replyText = await callConfiguredAI(userPrompt, route.systemPrompt, route.staffCode || 'ADM', { imageObj, useGoogleSearch: needSearch2 });
         }
 
         return {
@@ -2309,6 +2328,7 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
           estimatedSystemTokens: route.approxSystemTokens,
           showApproveWebhookBtn: route.requiresManualApproval,
           output: replyText,
+          riset: risetText,
           media: mp2 ? mp2.media : null,
           mediaNote: mp2 ? mp2.notice : ''
         };
@@ -3312,21 +3332,40 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
 
           const generationConfig = { maxOutputTokens: maxOut };
           if (expectJson) generationConfig.responseMimeType = 'application/json';
+          const useGoogleSearch = opts.useGoogleSearch !== false;
 
-          const res = await proxyFetch(url, {
+          const reqPayload = {
+            systemInstruction: { parts: [{ text: sysText }] },
+            contents: [...historyTurns, { role: 'user', parts: currentParts }],
+            generationConfig
+          };
+          if (useGoogleSearch) {
+            reqPayload.tools = [{ google_search: {} }];
+          }
+
+          let res = await proxyFetch(url, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'x-goog-api-key': key
             },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: sysText }] },
-              contents: [...historyTurns, { role: 'user', parts: currentParts }],
-              generationConfig
-            }),
+            body: JSON.stringify(reqPayload),
             signal: controller.signal
           });
-          const data = await res.json();
+          let data = await res.json();
+          if (!res.ok && useGoogleSearch && res.status === 400) {
+            delete reqPayload.tools;
+            res = await proxyFetch(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': key
+              },
+              body: JSON.stringify(reqPayload),
+              signal: controller.signal
+            });
+            data = await res.json();
+          }
           if (!res.ok) {
             const msg = data?.error?.message || `HTTP ${res.status} dari Gemini`;
             if (res.status === 429) throw new Error(`Batas kuota / rate limit Gemini tercapai: ${msg}`);
@@ -3675,7 +3714,9 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
           if (prog.blocked) throw new Error(prog.reason);
           const flowMp = await resolveSocialMedia(userIdea, imageObj, folderLetter);
           flowMedia = flowMp.media; flowMediaNote = flowMp.notice;
-          draftText = (await generateSocialPost(userIdea + flowMp.note, prog.systemPrompt, flowMp.imageObj)).teks;
+          const flowSp = await generateSocialPost(userIdea + flowMp.note, prog.systemPrompt, flowMp.imageObj);
+          draftText = flowSp.teks;
+          flowMediaNote = (flowSp.riset ? ('Riset: ' + flowSp.riset + (flowMediaNote ? ' · ' + flowMediaNote : '')) : flowMediaNote);
         } catch (err) {
           appendChatBubble({ sender: 'Admin AI', roleTag: `#${cmdId}`, text: `Gagal membuat draf AI: ${err.message}`, variant: 'error' });
           return;
@@ -3987,9 +4028,13 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
               return `<option value="${L}" ${L === defaultFolderForSel ? 'selected' : ''}>Folder ${L} ${ent && ent.active ? '(ON)' : '(OFF)'}</option>`;
             }).join('');
 
+            const risetPreviewHtml = res.riset
+              ? `<div class="w-full rounded-lg bg-slate-900/90 border border-sky-500/40 px-2.5 py-1.5 text-[10.5px] text-sky-200"><span class="font-extrabold text-sky-300">🔍 Hasil Riset Awal:</span> ${escapeHtml(res.riset)}</div>`
+              : '';
             const actionsHtml = res.showApproveWebhookBtn
               ? `
                 ${buildMediaPreviewHtml(res.media, res.mediaNote)}
+                ${risetPreviewHtml}
                 <div class="w-full text-[10px] text-amber-200 font-bold">PRATINJAU PUBLIKASI · Belum dikirim</div>
                 <select id="${folderSelId}" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-600 text-white text-[10px] font-bold">${folderOptionsHtml}</select>
                 <button type="button" id="${approveHookId}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[10px]">Setujui &amp; Kirim</button>
