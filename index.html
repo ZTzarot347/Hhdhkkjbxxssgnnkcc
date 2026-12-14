@@ -641,6 +641,9 @@
                 <option value="deepseek">DeepSeek</option>
                 <option value="openai">OpenAI (GPT)</option>
                 <option value="claude">Anthropic Claude</option>
+                <option value="mistral">Mistral AI (Pixtral / Mistral)</option>
+                <option value="xai">xAI (Grok)</option>
+                <option value="custom">Kustom (kompatibel OpenAI)</option>
               </select>
             </div>
             <div>
@@ -656,6 +659,12 @@
               <input type="text" id="aiModelInput" placeholder="gemini-3.8-flash" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
             </div>
           </div>
+          <div id="aiCustomUrlRow" class="hidden">
+            <label for="aiCustomUrlInput" class="block text-slate-300 font-semibold mb-1">Alamat API Kustom (endpoint chat/completions)</label>
+            <input type="text" id="aiCustomUrlInput" placeholder="https://contoh.com/v1/chat/completions" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+            <div class="mt-1 text-[10px] text-slate-400">Isi juga Nama Model di atas. Untuk layanan lain yang meniru format OpenAI.</div>
+          </div>
+          <div id="aiVisionHint" class="text-[10px] text-slate-400"></div>
           <div>
             <label for="aiGlobalApiKeyInput" class="block text-slate-300 font-semibold mb-1">API Key</label>
             <div class="flex gap-1.5">
@@ -743,12 +752,6 @@
             <label for="workplaceTaglineInput" class="block text-slate-300 font-semibold mb-1">Slogan / Tagline</label>
             <input type="text" id="workplaceTaglineInput" value="Bekerja cerdas • berkreasi tanpa batas" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
           </div>
-        </div>
-
-        <div class="mt-3 p-3 rounded-xl border border-sky-500/30 bg-slate-950/70">
-          <label for="adminMasterCommandInput" class="block text-sky-200 font-bold text-xs mb-1">Instruksi Tambahan Admin (Opsional)</label>
-          <textarea id="adminMasterCommandInput" rows="7" placeholder="Kosongkan jika ingin memakai instruksi bawaan." class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs leading-relaxed text-white focus:outline-none focus:border-sky-400">Bertindak sebagai AI Administrator mandiri untuk membantu pengguna melalui diskusi langsung. Pahami konteks percakapan dan keputusan terakhir. Untuk pertanyaan yang membutuhkan informasi terbaru, lakukan pencarian web melalui fitur Google Search Grounding jika tersedia; buka dan bandingkan sumber relevan, periksa tanggal dan fakta, lalu berikan ringkasan beserta sumber. Jangan mengaku telah mencari jika fitur pencarian tidak tersedia atau gagal. Untuk konten Facebook: pahami tujuan dan audiens, riset topik/tren bila relevan, susun beberapa alternatif caption secara internal, nilai relevansi, ketepatan fakta, hook, kealamian bahasa, CTA, dan hashtag, lalu tampilkan versi terbaik. Jika diminta revisi, perbaiki sesuai diskusi. Diskusi dan hasil kerja biasa tampil langsung di chat tanpa pop-up. Jangan memublikasikan atau mengirim melalui webhook sebelum persetujuan eksplisit pengguna. Jangan mengarang data, sumber, tren, atau detail foto. Jika riset tidak dapat dilakukan, jelaskan keterbatasannya dan tetap bantu dengan analisis yang dapat dipertanggungjawabkan.</textarea>
-          <p class="mt-1 text-[10px] text-slate-400">Pencarian internet otomatis tetap memerlukan Google Search Grounding yang diaktifkan di backend/proxy.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -950,13 +953,25 @@
         </div>
 
         <form id="commandForm" class="flex items-center gap-1.5">
-          <input type="file" id="chatImageInput" accept="image/*" class="hidden" />
-          <button type="button" id="chatAttachBtn" title="Lampirkan foto produk untuk dianalisis AI" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center justify-center text-sky-300 shrink-0 cursor-pointer">
+          <input type="file" id="chatImageInput" accept="image/*,video/*" class="hidden" />
+          <button type="button" id="chatAttachBtn" title="Lampirkan foto atau video agar AI membuat caption sesuai isinya" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center justify-center text-sky-300 shrink-0 cursor-pointer">
             <i data-lucide="image-plus" class="w-4 h-4"></i>
           </button>
           <input type="text" id="commandInput" placeholder="Obrolan AI / perintah ke staf..." class="flex-1 min-w-0 h-9 px-3 text-xs bg-white text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 font-medium" />
           <button type="submit" class="h-9 px-3.5 rounded-xl bg-[#1a73e8] hover:bg-blue-600 active:scale-95 text-white text-xs font-extrabold shrink-0 shadow cursor-pointer">Kirim</button>
         </form>
+        <label class="flex items-center gap-1.5 pt-1 text-[10px] text-slate-300 font-semibold cursor-pointer">
+          <input type="checkbox" id="autoPeekChk" checked class="accent-sky-400" />
+          <span>Intip file di folder dulu agar caption sesuai gambar</span>
+        </label>
+        <div class="pt-1">
+          <input type="text" id="mediaUrlInput" inputmode="url" placeholder="URL media publik https:// (foto .jpg atau video .mp4) untuk Facebook + Instagram" class="w-full h-8 px-2.5 text-[10.5px] bg-slate-800 text-white placeholder-slate-400 border border-slate-600 rounded-lg focus:outline-none focus:border-sky-400" />
+          <div class="text-[9.5px] text-slate-400 pt-0.5">Kosongkan jika memakai folder Drive. Untuk skenario URL Publik: wajib https dan bisa dibuka tanpa login (bukan Google Drive).</div>
+        </div>
+        <label class="flex items-center gap-1.5 pt-1 text-[10px] text-slate-300 font-semibold cursor-pointer">
+          <input type="checkbox" id="igCrossChk" checked class="accent-pink-400" />
+          <span>Salin video/reels ke Instagram juga (foto tidak ikut)</span>
+        </label>
 
         <div id="chatSummaryControls" class="flex items-center gap-1.5 pt-1">
           <label for="chatSummaryMode" class="text-[10px] text-slate-300 font-semibold shrink-0">Ringkasan:</label>
@@ -1332,6 +1347,7 @@
     let runtimeConfig = {
       powerOn: true,
       aiProvider: 'gemini',
+      aiCustomUrl: '',
       aiModel: '',
       aiApiKey: '',
       geminiMemory: true,
@@ -1344,7 +1360,6 @@
       boardScale: 1.0,
       deskBadgeScale: 1.0,
       adminModalTitle: 'Menu Admin — Paket Data & Webhook 8 Staf',
-      adminMasterCommand: '',
       adminModalSub: 'Kartu lipat per staf · Peran terkunci · Multi-URL folder/tugas · Uji koneksi',
       profileName: 'Cecep',
       profileRole: 'Manager Utama',
@@ -1833,17 +1848,11 @@
     ];
 
     const AGENT_SKILLS_L2 = {
-      "ainun-sosmed": `Peran: Ainun, spesialis strategi konten dan caption media sosial cecepshoptrip.
-ALUR WAJIB SEBELUM MENAMPILKAN CAPTION:
-- Pahami foto/video, topik, tujuan unggahan, audiens, suasana, dan instruksi terbaru dalam percakapan. Jangan mengarang detail visual yang tidak terlihat.
-- Tentukan sudut cerita dan hook yang paling relevan. Jangan memakai kalimat generik atau mengulang pola caption sebelumnya.
-- Jika fitur pencarian web/referensi benar-benar tersedia, cari referensi atau tren yang relevan dan masih aktual. Jika tidak tersedia, lakukan evaluasi editorial internal; jangan mengaku sudah melakukan riset eksternal atau menyebut tren sebagai fakta.
-- Buat dan bandingkan beberapa kandidat secara internal. Pilih satu yang paling kuat berdasarkan relevansi, kealamian, kekhususan, daya tarik pembuka, alur, dan kecocokan dengan audiens.
-- Periksa fakta, ejaan, kalimat berulang, klaim berlebihan, CTA, serta hashtag. Perbaiki sebelum hasil ditampilkan.
-ATURAN RESPON: Jika topik atau foto sudah ada, langsung kerjakan tanpa bertanya. Gunakan nada hangat-reflektif, bahasa Indonesia alami, dan pembaca umum 20-45 tahun kecuali konteks meminta gaya lain.
-FORMAT: hook 1 kalimat maksimal 100 karakter; isi 2-4 kalimat utuh dengan detail konkret yang didukung bahan; akhiri ajakan interaksi yang wajar. Hashtag tepat 5: 2 luas, 2 niche, 1 branded (#cecepshoptrip), tanpa spasi.
-LARANGAN: jangan tampilkan proses berpikir internal, skor kandidat, label template, atau klaim riset yang tidak dilakukan. Jangan gunakan tanda **, kata "Pratinjau", "Judul Hook", "Isi Caption", atau "Draf" di isi caption.
-KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublikasikan melalui webhook sebelum pengguna menekan persetujuan manual.`,
+      "ainun-sosmed": `Peran: Ainun, spesialis konten Facebook Page cecepshoptrip.
+ATURAN RESPON (ANTI-TANYA): Jika topik atau foto sudah ada, LANGSUNG tulis draf. Jangan bertanya. Info kurang: pakai default (nada hangat-reflektif, bahasa Indonesia santai, pembaca umum 20-45 tahun). Jangan menulis kalimat pembuka atau penutup.
+KUALITAS CAPTION: hook 1 kalimat maks 100 karakter (pertanyaan, kontras, atau pengakuan jujur). Isi 2-4 kalimat utuh, 1 ide, ada gambaran konkret, akhiri 1 ajakan komentar yang mudah dijawab. Hashtag tepat 5: 2 luas, 2 niche, 1 branded (#cecepshoptrip), tanpa spasi di dalam tag.
+LARANGAN di hook/isi: tanda **, kata "Pratinjau", "Judul Hook", "Isi Caption", "Draf".
+Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetujuan manual user.`,
       "siti-penulis": `Peran: Siti, Penulis Konten & Pencatat Google Sheets.\nTugas: Buat ide konten, kerangka naskah singkat, dan poin siap salin ke Google Sheets.\nAturan: Gunakan bahasa Indonesia jelas, padat, dan langsung ke inti.`,
       "riset-pasar": `Peran: Analis Pasar Produk Digital Indonesia.\nTugas: Pisahkan fakta dan asumsi, tampilkan kisaran harga pasar, target audiens, dan 1 langkah uji paling realistis.`,
       "qc-editor": `Peran: Quality Control & Penyunting.\nTugas: Periksa kejelasan bahasa, hilangkan basa-basi, tandai bagian yang belum terverifikasi, dan sajikan hasil rapi.`,
@@ -1941,6 +1950,122 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
       return (body + '\n\n' + ainunCompleteTags(ainunNormTags(found)).join(' ')).trim();
     }
 
+    /* =========================================================================
+       MEDIA UNTUK CAPTION: intip file di folder Drive (lewat Make) atau lampiran lokal.
+       Foto dikirim ke AI sebagai gambar. Video: cuplikan (lampiran lokal) atau nama file.
+       ========================================================================= */
+    const AUTO_PEEK_KEY = 'ai_agent_cecep_auto_peek_v1';
+    const IG_CROSS_KEY = 'ai_agent_cecep_ig_cross_v1';
+    function isAutoPeekOn() { try { return localStorage.getItem(AUTO_PEEK_KEY) !== '0'; } catch (e) { return true; } }
+    function isIgCrossOn() { try { return localStorage.getItem(IG_CROSS_KEY) !== '0'; } catch (e) { return true; } }
+
+    async function fetchMediaPreview(folderLetter) {
+      const L = String(folderLetter || 'A').toUpperCase();
+      const pack = staffPacks['SOS'];
+      const entry = (pack.urls || []).find((u) => u.id === 'folder_' + L.toLowerCase());
+      if (!runtimeConfig.powerOn) return { ok: false, reason: 'Saklar utama OFF, file folder tidak diintip.' };
+      if (!entry || !entry.active) return { ok: false, reason: `Folder ${L} sedang OFF, file tidak diintip.` };
+      if (!entry.url) return { ok: false, reason: `Alamat webhook Folder ${L} belum diisi, file tidak diintip.` };
+      if (!canStaffCallNetwork('SOS')) return { ok: false, reason: 'Staf Ainun sedang OFF, file tidak diintip.' };
+      const controller = trackNet(new AbortController(), 'SOS');
+      const timer = setTimeout(() => controller.abort(), 25000);
+      try {
+        const res = await fetch(entry.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ staf: 'SOS', tugas: 'intip', folder: L, caption: '', id_perintah: generateCommandId() }),
+          signal: controller.signal
+        });
+        decrementMakeQuota();
+        const txt = await res.text();
+        let data = null; try { data = JSON.parse(txt); } catch (_) {}
+        if (!data) return { ok: false, reason: 'Balasan intip bukan JSON. Skenario Make mungkin OFF atau URL salah.' };
+        if (data.status === 'kosong') return { ok: false, reason: data.pesan || `Folder ${L} kosong.` };
+        if (data.status !== 'ada') return { ok: false, reason: data.pesan || 'Intip file gagal.' };
+        return { ok: true, folder: L, file_id: data.file_id, nama: data.nama, mime: data.mime || 'image/jpeg', jenis: data.jenis, base64: data.gambar_base64 || '' };
+      } catch (err) {
+        return { ok: false, reason: err.name === 'AbortError' ? 'Intip file melewati batas waktu 25 detik.' : 'Intip file gagal terbaca (jaringan atau CORS).' };
+      } finally {
+        clearTimeout(timer);
+        inFlightNet.delete(controller);
+      }
+    }
+
+    function videoFileToFrameBase64(file, maxSide = 1024) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const v = document.createElement('video');
+        v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = url;
+        let done = false;
+        const timer = setTimeout(() => finish(reject, new Error('Cuplikan video tidak terbaca (waktu habis).')), 15000);
+        function finish(fn, val) { if (done) return; done = true; clearTimeout(timer); URL.revokeObjectURL(url); fn(val); }
+        v.addEventListener('error', () => finish(reject, new Error('Format video tidak didukung browser.')));
+        v.addEventListener('loadedmetadata', () => {
+          const d = isFinite(v.duration) ? v.duration : 0;
+          v.currentTime = d > 1 ? Math.min(d * 0.3, d - 0.1) : 0.1;
+        });
+        v.addEventListener('seeked', () => {
+          try {
+            const w = v.videoWidth, h = v.videoHeight;
+            if (!w || !h) throw new Error('Ukuran video tidak terbaca.');
+            const sc = Math.min(1, maxSide / Math.max(w, h));
+            const c = document.createElement('canvas');
+            c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+            c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+            finish(resolve, c.toDataURL('image/jpeg', 0.8));
+          } catch (e) { finish(reject, e); }
+        });
+      });
+    }
+
+    /* Menyiapkan media untuk satu permintaan caption. Lampiran lokal didahulukan; jika tidak ada, intip folder. */
+    async function resolveSocialMedia(userPrompt, imageObj, folderOverride = '') {
+      const out = { imageObj, note: '', media: null, notice: '' };
+      if (imageObj && imageObj.base64) {
+        const nm = imageObj.name || 'lampiran';
+        out.media = { source: 'lokal', nama: nm, jenis: imageObj.isFrame ? (/reel/i.test(nm) ? 'reels' : 'video') : 'foto', base64: imageObj.base64, mime: imageObj.mimeType || 'image/jpeg' };
+        out.note = imageObj.isFrame
+          ? `\n\n[MEDIA] Gambar terlampir adalah satu cuplikan dari video bernama "${nm}". Tulis caption yang sesuai isi cuplikan itu. Jangan mengarang adegan yang tidak terlihat.`
+          : `\n\n[MEDIA] Gambar terlampir adalah foto yang akan diposting (file: "${nm}"). Tulis caption yang sesuai isi gambar: sebutkan objek dan suasana yang benar-benar terlihat. Jangan mengarang detail yang tidak terlihat.`;
+        return out;
+      }
+      if (!isAutoPeekOn()) return out;
+      const pack = staffPacks['SOS'];
+      const firstActive = (pack.urls || []).find((u) => u.active);
+      const letter = String(folderOverride || detectFolderFromText(userPrompt) || (firstActive ? firstActive.id.replace('folder_', '') : 'a')).toUpperCase();
+      const r = await fetchMediaPreview(letter);
+      if (!r.ok) { out.notice = r.reason; return out; }
+      out.media = Object.assign({ source: 'folder' }, r);
+      if (r.base64 && providerSupportsVision(runtimeConfig.aiProvider)) {
+        out.imageObj = { mimeType: r.mime, base64: r.base64, name: r.nama };
+        out.note = `\n\n[MEDIA] Gambar terlampir adalah foto yang akan diposting (file: "${r.nama}"). Tulis caption yang sesuai isi gambar: sebutkan objek dan suasana yang benar-benar terlihat. Jangan mengarang detail yang tidak terlihat.`;
+      } else if (r.base64) {
+        out.note = `\n\n[MEDIA] File "${r.nama}" (foto) akan diposting, tetapi penyedia AI ini tidak bisa membaca gambar. Tulis caption dari nama file dan topik saja, tanpa mengarang detail visual.`;
+      } else {
+        out.note = `\n\n[MEDIA] File ${r.jenis || 'video'} bernama "${r.nama}" akan diposting. Isi video tidak bisa dilihat. Tulis caption dari nama file dan topik, jangan mengarang adegan.`;
+      }
+      return out;
+    }
+
+    function buildMediaPreviewHtml(m, note) {
+      if (!m) return note ? `<div class="w-full text-[10px] text-amber-300 font-semibold">⚠ ${escapeHtml(note)} Caption dibuat dari topik saja.</div>` : '';
+      const label = m.source === 'lokal' ? 'Lampiran lokal (hanya untuk membuat caption, bukan file yang diposting)' : `File dari Folder ${escapeHtml(m.folder)} yang akan diposting`;
+      const thumb = m.base64
+        ? `<img src="data:${escapeHtml(m.mime || 'image/jpeg')};base64,${m.base64}" alt="pratinjau" style="max-height:150px;border-radius:10px;border:1px solid #475569" />`
+        : '<div style="font-size:28px">🎬</div>';
+      const tail = (!m.base64 && m.source === 'folder') ? '<div class="text-[10px] text-slate-400">Isi video tidak bisa dilihat AI. Caption memakai nama file.</div>' : '';
+      return `<div class="w-full space-y-1"><div class="text-[10px] font-bold text-sky-300">${label}</div>${thumb}<div class="text-[10px] text-slate-300">${escapeHtml(m.nama || '')} · ${escapeHtml(m.jenis || '')}</div>${tail}</div>`;
+    }
+    function fileIdForPost(media, chosenFolder) {
+      return (media && media.source === 'folder' && media.file_id && String(media.folder).toUpperCase() === String(chosenFolder).toUpperCase()) ? media.file_id : '';
+    }
+    (function wireMediaOptions() {
+      const chk = document.getElementById('autoPeekChk');
+      const igChk = document.getElementById('igCrossChk');
+      if (chk) { chk.checked = isAutoPeekOn(); chk.addEventListener('change', () => { try { localStorage.setItem(AUTO_PEEK_KEY, chk.checked ? '1' : '0'); } catch (e) {} }); }
+      if (igChk) { igChk.checked = isIgCrossOn(); igChk.addEventListener('change', () => { try { localStorage.setItem(IG_CROSS_KEY, igChk.checked ? '1' : '0'); } catch (e) {} }); }
+    })();
+
     async function generateSocialPost(userPrompt, systemPrompt, imageObj = null) {
       let umpan = ''; let terakhir = ''; let masalah = [];
       for (let i = 1; i <= AINUN_MAX_TRY; i++) {
@@ -1956,7 +2081,7 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
         if (!masalah.length) return { teks: terakhir, valid: true, masalah: [], percobaan: i };
         umpan = '\n\nPerbaiki: ' + masalah.join('; ') + '. Balas JSON saja.';
       }
-      return { teks: terakhir, valid: masalah.length === 0, masalah, percobaan: AINUN_MAX_TRY };
+      return { teks: terakhir, valid: !ainunHardCheck(terakhir).length, masalah, percobaan: AINUN_MAX_TRY };
     }
 
     function bindSocialApprovalGuard(editArea, approveBtn, statusEl) {
@@ -1975,7 +2100,7 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
       const savedCustomL2 = getCustomSkillsL2Map();
       const level2Instruction = savedCustomL2[matchedSkill.id] || AGENT_SKILLS_L2[matchedSkill.id];
       let finalSystemPrompt = `[AGEN AKTIF: ${matchedSkill.agent}]\n${level2Instruction}`;
-      finalSystemPrompt += `\n\n[MASTER COMMAND — DISKUSI, KONTEKS, DAN EKSEKUSI]\n1. Perlakukan percakapan yang sedang berjalan sebagai satu rangkaian pekerjaan. Gunakan instruksi, keputusan, bahan, foto, dan revisi terbaru yang tersedia dalam konteks; jangan mengulang pertanyaan yang sudah dijawab dan jangan mengubah keputusan sebelumnya tanpa alasan.\n2. Jika pengguna mengoreksi hasil, revisi bagian yang diminta saja. Jika pengguna memberi perintah lanjutan, lanjutkan pekerjaan dari hasil dan konteks terakhir.\n3. Untuk diskusi, penjelasan, ide, evaluasi, dan revisi biasa, jawab langsung di gelembung percakapan. Jangan membuka modal/pop-up, formulir, atau meminta persetujuan tambahan.\n4. Tampilkan pop-up hanya untuk pengaturan yang memang memerlukan panel, konfirmasi tindakan berisiko, atau proses yang memang harus dilakukan pengguna. Pengiriman/publikasi eksternal melalui webhook wajib menunggu persetujuan eksplisit pengguna.\n5. Kerjakan tugas sampai menghasilkan keluaran yang bisa digunakan. Jangan hanya menampilkan rencana kerja. Jangan mengaku telah mencari, memeriksa, atau memverifikasi sumber jika proses itu tidak benar-benar dilakukan.\n6. Jika informasi kurang tetapi bukan penghalang, ambil asumsi paling masuk akal dan sebutkan singkat hanya bila berdampak pada hasil. Bertanya hanya jika satu informasi mutlak diperlukan.\n7. Jawab sesuai bahasa pengguna, ringkas, relevan, dan konsisten dengan peran agen. Hindari pembukaan/penutup basa-basi.`;
+      finalSystemPrompt += `\n\n[ATURAN GLOBAL - WAJIB]\nLANGSUNG kerjakan dan berikan hasil lengkap di balasan pertama. DILARANG bertanya balik, meminta klarifikasi, atau menawarkan pilihan sebelum bekerja. Jika info kurang (genre, gaya, panjang, audiens), pilih sendiri default yang masuk akal, kerjakan, lalu tulis 1 kalimat "Asumsi: ..." di akhir. Permintaan ide/rekomendasi: beri 3-5 opsi konkret sekaligus. Tanpa kalimat pembuka dan tanpa penutup basa-basi.`;
 
       if (routingMode === 'FALLBACK_L1_METADATA') {
         const l1Catalog = AGENT_SKILLS_L1.map(s => `- ${s.id}: ${s.description}`).join('\n');
@@ -1987,8 +2112,6 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
       if ((needsTemplate || matchedSkill.id === 'ainun-sosmed') && AGENT_RESOURCES_L3[matchedSkill.id]) {
         finalSystemPrompt += AGENT_RESOURCES_L3[matchedSkill.id];
       }
-      const optionalAdminCommand = String(runtimeConfig.adminMasterCommand || '').trim().slice(0, 6000);
-      if (optionalAdminCommand) finalSystemPrompt += `\\n\\n[INSTRUKSI TAMBAHAN PENGGUNA]\\n${optionalAdminCommand}`;
       return finalSystemPrompt;
     }
 
@@ -2142,11 +2265,10 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
           if (toolRes && toolRes.type === 'delegate') {
             const sk = toolRes.skill;
             const sysP = buildSkillSystemPrompt(sk, toolRes.refinedTask, 'GEMINI_TOOL_CALL');
-            let out;
+            let out; let mp = null;
             if (sk.id === 'ainun-sosmed') {
-              const social = await generateSocialPost(toolRes.refinedTask, sysP, imageObj);
-              if (!social.valid) throw new Error('Caption belum lolos pemeriksaan kualitas setelah 3 kali perbaikan: ' + social.masalah.join(', ') + '. Belum dibuat sebagai draf publikasi; perjelas konteks atau minta revisi.');
-              out = social.teks;
+              mp = await resolveSocialMedia(toolRes.refinedTask, imageObj);
+              out = (await generateSocialPost(toolRes.refinedTask + mp.note, sysP, mp.imageObj)).teks;
             } else {
               out = await callConfiguredAI(toolRes.refinedTask, sysP, sk.staffCode, { imageObj });
             }
@@ -2158,7 +2280,9 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
               routingMode: 'GEMINI_TOOL_CALL',
               estimatedSystemTokens: Math.ceil(sysP.length / 4),
               showApproveWebhookBtn: sk.id === 'ainun-sosmed',
-              output: out
+              output: out,
+              media: mp ? mp.media : null,
+              mediaNote: mp ? mp.notice : ''
             };
           }
         }
@@ -2168,11 +2292,10 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
           return { status: 'BLOCKED', message: `Staf "${nm}" sedang OFF. Aktifkan dulu di Menu Admin Staf.` };
         }
 
-        let replyText;
+        let replyText; let mp2 = null;
         if (route.skillId === 'ainun-sosmed') {
-          const social = await generateSocialPost(userPrompt, route.systemPrompt, imageObj);
-          if (!social.valid) throw new Error('Caption belum lolos pemeriksaan kualitas setelah 3 kali perbaikan: ' + social.masalah.join(', ') + '. Belum dibuat sebagai draf publikasi; perjelas konteks atau minta revisi.');
-          replyText = social.teks;
+          mp2 = await resolveSocialMedia(userPrompt, imageObj);
+          replyText = (await generateSocialPost(userPrompt + mp2.note, route.systemPrompt, mp2.imageObj)).teks;
         } else {
           replyText = await callConfiguredAI(userPrompt, route.systemPrompt, route.staffCode || 'ADM', { imageObj });
         }
@@ -2185,7 +2308,9 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
           routingMode: route.routingMode,
           estimatedSystemTokens: route.approxSystemTokens,
           showApproveWebhookBtn: route.requiresManualApproval,
-          output: replyText
+          output: replyText,
+          media: mp2 ? mp2.media : null,
+          mediaNote: mp2 ? mp2.notice : ''
         };
       } catch (err) {
         return { status: 'ERROR', message: err.message };
@@ -2656,7 +2781,61 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
       });
     });
 
+    /* Pilihan model per penyedia. Nama lain bisa diketik manual. */
+    const MODEL_PRESETS = {
+      gemini: [
+        ['gemini-3.8-flash', 'Gemini 3.8 Flash (Cepat & Agentik)'],
+        ['gemini-4-hydrogen', 'Gemini 4 Hydrogen (Cerdas & Stabil)'],
+        ['gemini-4-neon', 'Gemini 4 Neon (Analisis Kompleks)'],
+        ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash Lite (Hemat Token)']
+      ],
+      claude: [
+        ['claude-sonnet-4-6', 'Claude Sonnet 4.6'],
+        ['claude-sonnet-5-5', 'Claude Sonnet 5.5'],
+        ['claude-haiku-5-5', 'Claude Haiku 5.5 (hemat)'],
+        ['claude-opus-5-5', 'Claude Opus 5.5']
+      ],
+      openai: [['gpt-4o-mini', 'GPT-4o mini (hemat)'], ['gpt-4o', 'GPT-4o']],
+      groq: [
+        ['llama-3.3-70b-versatile', 'Llama 3.3 70B (teks saja)'],
+        ['meta-llama/llama-4-scout-17b-16e-instruct', 'Llama 4 Scout (bisa baca gambar)']
+      ],
+      openrouter: [
+        ['openrouter/free', 'OpenRouter Free (otomatis)'],
+        ['google/gemini-2.5-flash', 'Gemini 2.5 Flash via OpenRouter'],
+        ['openai/gpt-4o-mini', 'GPT-4o mini via OpenRouter']
+      ],
+      deepseek: [['deepseek-chat', 'DeepSeek Chat (teks saja)']],
+      mistral: [['mistral-small-latest', 'Mistral Small'], ['pixtral-large-latest', 'Pixtral Large (bisa baca gambar)']],
+      xai: [['grok-4', 'Grok 4']],
+      custom: []
+    };
+    /* Penyedia yang bisa membaca gambar (foto atau cuplikan video) */
+    const VISION_PROVIDERS = ['gemini', 'claude', 'openai', 'openrouter', 'groq', 'mistral', 'xai', 'custom'];
+    function providerSupportsVision(p) { return VISION_PROVIDERS.includes(p || runtimeConfig.aiProvider || 'gemini'); }
+
+    function rebuildModelPresets() {
+      const sel = document.getElementById('aiModelPreset');
+      const provSel = document.getElementById('aiProviderSelect');
+      if (!sel || !provSel) return;
+      const prov = provSel.value;
+      const autoLabel = prov === 'gemini' ? 'Otomatis (Gemini 3.8 Flash)' : 'Otomatis (bawaan penyedia)';
+      sel.innerHTML = `<option value="">${autoLabel}</option>`
+        + (MODEL_PRESETS[prov] || []).map((m) => `<option value="${m[0]}">${m[1]}</option>`).join('')
+        + '<option value="__custom">Nama lain (ketik di bawah)</option>';
+      const row = document.getElementById('aiCustomUrlRow');
+      if (row) row.classList.toggle('hidden', prov !== 'custom');
+      const hint = document.getElementById('aiVisionHint');
+      if (hint) {
+        const ok = providerSupportsVision(prov);
+        hint.textContent = ok
+          ? 'Penyedia ini bisa membaca gambar: caption foto dan cuplikan video bisa disesuaikan dengan isinya.'
+          : 'Penyedia ini hanya membaca teks. Caption foto dan video memakai nama file saja. Pilih Gemini atau Claude untuk membaca gambar.';
+        hint.style.color = ok ? '#6ee7b7' : '#fcd34d';
+      }
+    }
     function syncModelPreset() {
+      rebuildModelPresets();
       const sel = document.getElementById('aiModelPreset');
       const inp = document.getElementById('aiModelInput');
       if (!sel || !inp) return;
@@ -2664,18 +2843,24 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
       sel.value = [...sel.options].some((o) => o.value === v) ? v : (v ? '__custom' : '');
     }
     document.addEventListener('change', (e) => {
-      if (!e.target || e.target.id !== 'aiModelPreset') return;
+      if (!e.target) return;
+      if (e.target.id === 'aiProviderSelect') {
+        document.getElementById('aiModelInput').value = '';
+        syncModelPreset();
+        return;
+      }
+      if (e.target.id !== 'aiModelPreset') return;
       const inp = document.getElementById('aiModelInput');
       const v = e.target.value;
       if (v === '__custom') { inp.focus(); return; }
       inp.value = v;
-      if (v.startsWith('gemini')) document.getElementById('aiProviderSelect').value = 'gemini';
     });
-    document.addEventListener('input', (e) => { if (e.target && e.target.id === 'aiModelInput') syncModelPreset(); });
+    document.addEventListener('input', (e) => { if (e.target && e.target.id === 'aiModelInput') { const sel = document.getElementById('aiModelPreset'); const v = e.target.value.trim(); if (sel) sel.value = [...sel.options].some((o) => o.value === v) ? v : (v ? '__custom' : ''); } });
 
     function isiFormProfil() {
       document.getElementById('aiProviderSelect').value = runtimeConfig.aiProvider || 'gemini';
       document.getElementById('aiModelInput').value = runtimeConfig.aiModel || '';
+      document.getElementById('aiCustomUrlInput').value = runtimeConfig.aiCustomUrl || '';
       syncModelPreset();
       document.getElementById('aiGlobalApiKeyInput').value = runtimeConfig.aiApiKey || '';
       document.getElementById('geminiMemoryToggle').checked = runtimeConfig.geminiMemory !== false;
@@ -2689,7 +2874,6 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
       document.getElementById('workplaceTaglineInput').value = runtimeConfig.workplaceTagline;
       document.getElementById('profileNameInput').value = runtimeConfig.profileName;
       document.getElementById('profileRoleInput').value = runtimeConfig.profileRole;
-      document.getElementById('adminMasterCommandInput').value = runtimeConfig.adminMasterCommand || document.getElementById('adminMasterCommandInput').value;
       syncProfileHeaderUI();
       if (window.lucide) lucide.createIcons();
     }
@@ -2720,6 +2904,7 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
 
       runtimeConfig.aiProvider = prov;
       runtimeConfig.aiModel = mdl;
+      runtimeConfig.aiCustomUrl = document.getElementById('aiCustomUrlInput').value.trim();
       // API key hanya disimpan di memori tab; persistProfilePrefs() sengaja tidak menyimpannya.
       runtimeConfig.aiApiKey = key;
       persistProfilePrefs();
@@ -2756,10 +2941,10 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
     document.getElementById('saveProfileSettingsBtn').addEventListener('click', () => {
       runtimeConfig.aiProvider = document.getElementById('aiProviderSelect').value;
       runtimeConfig.aiModel = document.getElementById('aiModelInput').value.trim();
+      runtimeConfig.aiCustomUrl = document.getElementById('aiCustomUrlInput').value.trim();
       // Kunci hanya berlaku pada sesi tab ini dan tidak dipersistenkan ke localStorage.
       runtimeConfig.aiApiKey = document.getElementById('aiGlobalApiKeyInput').value.trim();
       runtimeConfig.geminiMemory = document.getElementById('geminiMemoryToggle').checked;
-      runtimeConfig.adminMasterCommand = document.getElementById('adminMasterCommandInput').value.trim();
       runtimeConfig.boardLine1 = document.getElementById('boardLine1Input').value.trim() || 'AI AGENT - CECEP';
       runtimeConfig.boardLine2 = document.getElementById('boardLine2Input').value.trim() || 'Bekerja Cerdas,';
       runtimeConfig.boardLine3 = document.getElementById('boardLine3Input').value.trim() || 'Berkreasi Tanpa Batas';
@@ -3010,9 +3195,23 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
 
     document.getElementById('chatAttachBtn').addEventListener('click', () => chatImageInput.click());
     document.getElementById('chatImageClearBtn').addEventListener('click', clearPendingChatImage);
-    chatImageInput.addEventListener('change', (e) => {
+    chatImageInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      if ((file.type || '').startsWith('video/')) {
+        showToast('Membaca cuplikan video...');
+        try {
+          const dataUrl = await videoFileToFrameBase64(file);
+          const mv = /^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/.exec(dataUrl);
+          if (!mv) throw new Error('Cuplikan tidak valid.');
+          pendingChatImage = { mimeType: mv[1], base64: mv[2], previewUrl: dataUrl, name: file.name || 'video.mp4', isFrame: true };
+          chatImageThumb.src = dataUrl;
+          chatImageName.textContent = pendingChatImage.name + ' (cuplikan video)';
+          chatImagePreviewBar.classList.remove('hidden');
+          chatImagePreviewBar.classList.add('flex');
+        } catch (err) { showToast('Gagal membaca video: ' + err.message); }
+        return;
+      }
       compressImageFileToDataUrl(file, 1024, (dataUrl) => {
         const m = /^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/.exec(dataUrl);
         if (!m) { showToast('Gagal membaca format gambar.'); return; }
@@ -3093,7 +3292,7 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
       const skipHistory = Boolean(opts.skipHistory);
 
       const controller = trackNet(new AbortController(), owner);
-      const timer = setTimeout(() => controller.abort(), 30000);
+      const timer = setTimeout(() => controller.abort(), imageObj ? 60000 : 30000);
       aiRequestInFlight = true;
 
       try {
@@ -3148,8 +3347,8 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
           return textOut;
         }
 
-        if (imageObj) {
-          throw new Error(`Lampiran gambar saat ini dioptimalkan untuk penyedia Google Gemini. Ubah penyedia ke Gemini atau hapus gambar.`);
+        if (imageObj && !providerSupportsVision(provider)) {
+          throw new Error(`Penyedia ${provider} hanya membaca teks. Ubah penyedia ke Gemini, Claude, OpenAI, Mistral atau xAI, atau hapus gambar.`);
         }
 
         if (provider === 'claude') {
@@ -3162,7 +3361,7 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
               'anthropic-version': '2023-06-01',
               'anthropic-dangerous-direct-browser-access': 'true'
             },
-            body: JSON.stringify({ model, max_tokens: maxOut, system: sysText, messages: [{ role: 'user', content: promptText }] }),
+            body: JSON.stringify({ model, max_tokens: maxOut, system: sysText, messages: [{ role: 'user', content: (imageObj && imageObj.base64) ? [{ type: 'image', source: { type: 'base64', media_type: imageObj.mimeType || 'image/jpeg', data: imageObj.base64 } }, { type: 'text', text: promptText }] : promptText }] }),
             signal: controller.signal
           });
           const data = await res.json();
@@ -3174,10 +3373,19 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
           openai: { url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' },
           groq: { url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile' },
           deepseek: { url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat' },
-          openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', model: 'openrouter/free' }
+          openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', model: 'openrouter/free' },
+          mistral: { url: 'https://api.mistral.ai/v1/chat/completions', model: 'mistral-small-latest' },
+          xai: { url: 'https://api.x.ai/v1/chat/completions', model: 'grok-4' }
         };
-        const cfg = endpointMap[provider] || endpointMap.openai;
-        const messages = [{ role: 'system', content: sysText }, { role: 'user', content: promptText }];
+        const cfg = provider === 'custom'
+          ? { url: (runtimeConfig.aiCustomUrl || '').trim(), model: customModel }
+          : (endpointMap[provider] || endpointMap.openai);
+        if (!cfg.url) throw new Error('Alamat API kustom belum diisi di Pengaturan.');
+        if (provider === 'custom' && !cfg.model) throw new Error('Nama model untuk API kustom belum diisi di Pengaturan.');
+        const userContent = (imageObj && imageObj.base64)
+          ? [{ type: 'text', text: promptText }, { type: 'image_url', image_url: { url: `data:${imageObj.mimeType || 'image/jpeg'};base64,${imageObj.base64}` } }]
+          : promptText;
+        const messages = [{ role: 'system', content: sysText }, { role: 'user', content: userContent }];
         const res = await proxyFetch(cfg.url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
@@ -3314,7 +3522,7 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
       }
     }
 
-    async function executeWebhookAfterApproval(staff, urlEntry, folderLetter, approvedCaption, cmdId) {
+    async function executeWebhookAfterApproval(staff, urlEntry, folderLetter, approvedCaption, cmdId, fileId = '') {
       if (!canStaffCallNetwork(staff.code)) {
         appendChatBubble({ sender: 'Sistem', text: 'Saklar utama sedang OFF. Make tidak dipanggil.', variant: 'error' });
         return;
@@ -3348,6 +3556,15 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
         return;
       }
       const payload = buildUniformWebhookPayload(staff.code, taskName, folderLetter, postable, cmdId);
+      if (fileId) payload.file_id = fileId;
+      payload.ke_instagram = isIgCrossOn() ? 'ya' : 'tidak';
+      const mediaUrlRaw = ((document.getElementById('mediaUrlInput') || {}).value || '').trim();
+      payload.image_url = ''; payload.video_url = ''; payload.message = payload.caption || '';
+      if (mediaUrlRaw) {
+        const isVid = /\.(mp4|mov|m4v)(\?|#|$)/i.test(mediaUrlRaw);
+        if (isVid) { payload.video_url = mediaUrlRaw; payload.jenis = /reel/i.test(mediaUrlRaw) ? 'reels' : 'video'; }
+        else { payload.image_url = mediaUrlRaw; payload.jenis = 'foto'; }
+      }
 
       appendChatBubble({
         sender: pack.headName, roleTag: `#${cmdId}`,
@@ -3386,6 +3603,14 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
             appendChatBubble({ sender: pack.headName, roleTag: `#${cmdId}`, text: emptyMsg, variant: 'error' });
             if (typeof sendAgentReportToCecep === 'function') sendAgentReportToCecep(staff.code, `Folder ${folderLetter} kosong`);
             recordCommandHistory({ id: cmdId, staf: staff.code, tugas: taskName, status: 'kosong', pesan: emptyMsg });
+          } else if (st === 'diterima') {
+            const rcvMsg = data.pesan || 'Diterima Make. Sedang diposting; cek hasilnya di Make atau di akun.';
+            appendChatBubble({ sender: pack.headName, roleTag: `#${cmdId}`, text: rcvMsg, variant: 'success' });
+            recordCommandHistory({ id: cmdId, staf: staff.code, tugas: taskName, status: 'diterima', pesan: rcvMsg });
+          } else if (st === 'berubah') {
+            const chMsg = data.pesan || 'File di folder berubah sejak diintip. Buat draf baru lalu setujui lagi.';
+            appendChatBubble({ sender: pack.headName, roleTag: `#${cmdId}`, text: chMsg, variant: 'error' });
+            recordCommandHistory({ id: cmdId, staf: staff.code, tugas: taskName, status: 'gagal', pesan: chMsg });
           } else if (st === 'berhasil') {
             const okMsg = `${data.pesan || 'Postingan terkirim ke Halaman Facebook'}${data.id_postingan ? ' (ID: ' + data.id_postingan + ')' : ''}${data.file ? ' · File: ' + data.file : ''}`;
             appendChatBubble({ sender: pack.headName, roleTag: `#${cmdId}`, text: okMsg, variant: 'success' });
@@ -3437,6 +3662,7 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
       }
 
       let draftText = userIdea;
+      let flowMedia = null; let flowMediaNote = '';
       if (staff.isSocialFolderAgent) {
         appendChatBubble({
           sender: 'Admin AI', roleTag: `Menyusun Draf · #${cmdId}`,
@@ -3447,7 +3673,9 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
             apiMasterSwitch: runtimeConfig.powerOn, apiKey: runtimeConfig.aiApiKey
           });
           if (prog.blocked) throw new Error(prog.reason);
-          draftText = (await generateSocialPost(userIdea, prog.systemPrompt, imageObj)).teks;
+          const flowMp = await resolveSocialMedia(userIdea, imageObj, folderLetter);
+          flowMedia = flowMp.media; flowMediaNote = flowMp.notice;
+          draftText = (await generateSocialPost(userIdea + flowMp.note, prog.systemPrompt, flowMp.imageObj)).teks;
         } catch (err) {
           appendChatBubble({ sender: 'Admin AI', roleTag: `#${cmdId}`, text: `Gagal membuat draf AI: ${err.message}`, variant: 'error' });
           return;
@@ -3463,6 +3691,7 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
         variant: 'draft',
         editableDraft: true,
         actionsHtml: `
+          ${staff.isSocialFolderAgent ? buildMediaPreviewHtml(flowMedia, flowMediaNote) : ''}
           <button type="button" id="${approveBtnId}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px]">Setujui &amp; Kirim</button>
           <button type="button" id="${rejectBtnId}" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[11px]">Tolak</button>
         `
@@ -3478,7 +3707,7 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
         if (editArea) editArea.disabled = true;
         appBtn.disabled = true; rejBtn.disabled = true;
         appBtn.textContent = 'Disetujui ✓';
-        executeWebhookAfterApproval(staff, urlEntry, folderLetter || 'A', finalEditedCaption, cmdId);
+        executeWebhookAfterApproval(staff, urlEntry, folderLetter || 'A', finalEditedCaption, cmdId, fileIdForPost(flowMedia, folderLetter || 'A'));
       });
 
       rejBtn.addEventListener('click', () => {
@@ -3760,6 +3989,7 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
 
             const actionsHtml = res.showApproveWebhookBtn
               ? `
+                ${buildMediaPreviewHtml(res.media, res.mediaNote)}
                 <div class="w-full text-[10px] text-amber-200 font-bold">PRATINJAU PUBLIKASI · Belum dikirim</div>
                 <select id="${folderSelId}" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-600 text-white text-[10px] font-bold">${folderOptionsHtml}</select>
                 <button type="button" id="${approveHookId}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[10px]">Setujui &amp; Kirim</button>
@@ -3808,7 +4038,7 @@ KEAMANAN: hasil caption hanya draf di percakapan. Jangan mengirim atau memublika
                   hookBtn.textContent = 'Disetujui ✓';
                   const status = bubbleEl.querySelector('.publication-status');
                   if (status) status.textContent = 'Disetujui. Mengirim ke webhook...';
-                  executeWebhookAfterApproval(sosStaff, urlEntry, chosenFolder, captionToSend, generateCommandId());
+                  executeWebhookAfterApproval(sosStaff, urlEntry, chosenFolder, captionToSend, generateCommandId(), fileIdForPost(res.media, chosenFolder));
                 });
               }
               if (rejectBtn) {
