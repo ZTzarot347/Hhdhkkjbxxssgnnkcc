@@ -1,0 +1,198 @@
+/* PC: tema Dark Charcoal + SATU frame mengambang (4 tombol navigasi + 8 kartu staf).
+   Semua aturan ada di dalam @media (min-width:641px) agar versi HP tidak berubah.
+   Dimuat TERAKHIR; selector khusus #pcDockFrame menimpa aturan 04/05/06 tanpa menghapusnya. */
+
+/* HP: pembungkus tidak membuat kotak, dock lama tetap persis seperti sebelumnya */
+#pcDockFrame { display: contents; }
+.ps-photo-item { display: none; }
+.pc-dock-sep { display: none; }
+
+@media (min-width: 641px) {
+  :root {
+    /* Palet Dark Charcoal (hanya PC) */
+    --pc-bg: #202124; --pc-bar: #292C31; --pc-card: #303338;
+    --pc-border: rgba(255,255,255,.10); --pc-text: #FFFFFF; --pc-text2: #B8BBC2;
+    --pc-on: #16a34a; --pc-off: #dc2626;
+    --pcdock-h: 122px;                                   /* tinggi frame */
+    --pc-circle: 68px;                                   /* ukuran bulatan: tombol navigasi = avatar staf */
+    --pcdock-space: calc(var(--pcdock-h) + 24px + env(safe-area-inset-bottom, 0px)); /* ruang agar konten tak tertutup */
+
+    /* Alihkan variabel merek → abu-abu tua, tanpa gradasi */
+    --accent: #8b8f97;
+    --brand-1: #292C31; --brand-2: #292C31; --brand-3: #292C31;
+    --bar-gradient: #292C31;
+    --panel-gradient: #292C31;
+    --brand-light: #B8BBC2; --brand-ink: #FFFFFF; --brand-deep: #202124;
+    --glow-rgb: 255,255,255; --soft-rgb: 184,187,194; --light-rgb: 184,187,194;
+    --deep-rgb: 32,33,36; --b1-rgb: 41,44,49; --mid-rgb: 48,51,56;
+  }
+  body { background-color: var(--pc-bg); }
+
+  /* ===== Satu warna & satu garis tepi: header, panel, kartu profil, frame ===== */
+  .cecep-header {
+    background: var(--pc-bar) !important; border: 0 !important;
+    border-bottom: 1px solid var(--pc-border) !important; border-radius: 0 !important; box-shadow: none !important;
+  }
+  .cecep-meta-chip {
+    background: var(--pc-card) !important; color: var(--pc-text) !important;
+    border: 1px solid var(--pc-border) !important; box-shadow: none !important;
+  }
+  .cecep-brand-tagline { color: var(--pc-text2) !important; }
+
+  #quickSheet, #infoDrawer, #phoneSettings, #chatBubbleDrawer {
+    bottom: var(--pcdock-space) !important;
+    background: var(--pc-bar) !important;
+    border: 0 !important; border-right: 1px solid var(--pc-border) !important;
+    border-radius: 0 !important; box-shadow: none !important;
+  }
+  #viewportContainer { bottom: var(--pcdock-space) !important; }
+  #phoneSettings .ps-sticky-head {
+    background: var(--pc-bar) !important; border-bottom: 1px solid var(--pc-border) !important;
+  }
+  #phoneSettings .ps-title { color: var(--pc-text) !important; }
+  #phoneSettings #psFoldAllBtn {
+    background: var(--pc-card) !important; color: var(--pc-text) !important; border: 1px solid var(--pc-border) !important;
+  }
+  #phoneSettings .ps-search, #phoneSettings .ps-card {
+    background: var(--pc-card) !important; border: 1px solid var(--pc-border) !important; box-shadow: none !important;
+  }
+  #phoneSettings .ps-search input { color: var(--pc-text) !important; }
+  #phoneSettings .ps-search svg, #phoneSettings .ps-row .ic, #phoneSettings .ps-row .arr,
+  #phoneSettings .ps-row .val, #phoneSettings .ps-profile small { color: var(--pc-text2) !important; }
+  #phoneSettings .ps-row { color: var(--pc-text) !important; }
+  #phoneSettings .ps-grp { color: var(--pc-text2) !important; }
+  #phoneSettings .ps-item { border-bottom-color: var(--pc-border) !important; }
+  #phoneSettings .ps-acc { background: var(--pc-bar) !important; border-top-color: var(--pc-border) !important; }
+
+  /* ===== FRAME INDUK: satu baris lurus, bulatan sejajar di dasar ===== */
+  #pcDockFrame {
+    display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-end;
+    box-sizing: border-box; width: auto;
+    position: fixed; left: 14px; right: 14px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    height: var(--pcdock-h); padding: 12px 18px; gap: 14px;
+    z-index: 70;
+    background: var(--pc-bar); border: 1px solid var(--pc-border); border-radius: 36px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .pc-dock-sep {
+    display: block; flex: 0 0 1px; align-self: stretch; margin: 6px 2px;
+    background: var(--pc-border);
+  }
+
+  /* Navigasi: bulatan tanpa latar kelompok */
+  #pcDockFrame #phoneDock {
+    position: static !important; display: flex !important; flex: 0 0 auto !important;
+    width: auto !important; max-width: none !important; height: auto !important; min-height: 0 !important;
+    padding: 0 !important; gap: 14px !important; justify-content: flex-start !important; align-items: flex-end !important;
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+  }
+  #pcDockFrame #phoneDock button {
+    flex: 0 0 auto !important; width: var(--pc-circle) !important; height: var(--pc-circle) !important; min-width: var(--pc-circle) !important;
+    border-radius: 50% !important; padding: 0 !important;
+    background: var(--pc-card) !important; border: 1px solid var(--pc-border) !important;
+    box-shadow: none !important; color: var(--pc-text) !important;
+  }
+  #pcDockFrame #phoneDock button:hover,
+  #pcDockFrame #phoneDock button.dock-active {
+    background: #3b3f46 !important; border-color: rgba(255,255,255,.28) !important; color: #fff !important;
+  }
+
+  /* Staf: tanpa kotak kartu. Nama + ON/OFF sejajar di atas bulatan */
+  #pcDockFrame #pcStaffDock {
+    position: static !important; display: flex !important; flex: 1 0 auto !important;
+    width: auto !important; height: auto !important; min-height: 0 !important;
+    padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important;
+  }
+  #pcDockFrame #pcStaffDock .pc-staff-list {
+    display: flex !important; flex-direction: row; flex-wrap: nowrap; align-items: flex-end;
+    grid-template-columns: none !important; width: 100% !important; gap: 14px !important;
+  }
+  #pcDockFrame #pcStaffDock .pc-staff-item {
+    flex: 1 0 92px !important; min-width: 92px !important; width: auto !important; height: auto !important;
+    padding: 0 !important; gap: 6px !important;
+    display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-end !important;
+    background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  }
+  #pcDockFrame #pcStaffDock .pc-staff-head {
+    width: 100% !important; height: 22px !important; min-height: 22px !important; margin: 0 !important;
+    gap: 6px !important; display: flex; align-items: center; justify-content: center !important;
+  }
+  #pcDockFrame #pcStaffDock .pc-staff-profile { flex: 0 1 auto !important; min-width: 0; text-align: right; }
+  #pcDockFrame #pcStaffDock .pc-staff-name {
+    font-size: 12px !important; line-height: 22px !important; font-weight: 700 !important;
+    color: var(--pc-text) !important; text-shadow: none !important; max-width: 58px;
+  }
+  #pcDockFrame #pcStaffDock .pc-staff-power {
+    flex: 0 0 auto; min-width: 30px !important; padding: 4px 7px !important; font-size: 9px !important; border-radius: 999px !important;
+  }
+  #pcDockFrame #pcStaffDock .pc-staff-power.is-on  { background: var(--pc-on) !important; }
+  #pcDockFrame #pcStaffDock .pc-staff-power.is-off { background: var(--pc-off) !important; }
+  #pcDockFrame #pcStaffDock .pc-staff-avatar {
+    width: var(--pc-circle) !important; height: var(--pc-circle) !important; max-height: none !important;
+    aspect-ratio: 1 / 1 !important; flex: 0 0 auto !important; font-size: 34px !important; overflow: visible !important;
+    border-radius: 50% !important; background: var(--pc-card) !important;
+    border: 1px solid var(--pc-border) !important; box-shadow: none !important;
+  }
+  #pcDockFrame #pcStaffDock .pc-staff-avatar:hover { background: #3b3f46 !important; border-color: rgba(255,255,255,.28) !important; }
+  #pcDockFrame #pcStaffDock
+  #pcDockFrame #pcStaffDock .pc-staff-avatar img { border-radius: 50% !important; }
+  #pcDockFrame #pcStaffDock .pc-staff-item:focus-within { outline: 0; }
+  #pcDockFrame #pcStaffDock .pc-staff-item:focus-within .pc-staff-avatar { border-color: rgba(255,255,255,.45) !important; }
+
+  #pcDockFrame::-webkit-scrollbar { display: none; }
+
+  /* ===== Garis tepi: tanpa pita terang, header 1 px ===== */
+  #appFrame { background: var(--pc-bg) !important; }
+  #topHeaderBar {
+    border: 0 !important; border-bottom: 1px solid var(--pc-border) !important;
+    border-radius: 0 !important; box-shadow: none !important; background: var(--pc-bar) !important;
+  }
+
+  /* ===== Foto profil staf (di Pengaturan) ===== */
+  .ps-photo-item { display: block; }
+  #phoneSettings .ps-photo-row {
+    display: flex; align-items: center; gap: 10px; padding: 5px 2px;
+    border-bottom: 1px solid var(--pc-border); font-size: 13px;
+  }
+  #phoneSettings .ps-photo-row:last-child { border-bottom: 0; }
+  #phoneSettings .ps-photo-row > span:nth-child(2) { flex: 1; }
+  #phoneSettings .ps-photo-thumb {
+    width: 34px; height: 34px; flex: 0 0 auto; border-radius: 50%; overflow: hidden;
+    display: grid; place-items: center; font-size: 18px;
+    background: var(--pc-bar); border: 1px solid var(--pc-border);
+  }
+  #phoneSettings .ps-photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #phoneSettings .ps-photo-btn {
+    flex: 0 0 auto; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer;
+    color: var(--pc-text); background: var(--pc-bar); border: 1px solid var(--pc-border);
+  }
+  #phoneSettings .ps-photo-btn:hover { background: #3b3f46; }
+
+  /* ===== Panel pesan: chat di atas, panel perintah di bawah (tidak menumpuk) ===== */
+  #chatBubbleDrawer:not(.hidden) {
+    top: var(--cecep-header-height) !important;
+    border-bottom: 1px solid var(--pc-border) !important;
+  }
+  #chatBubbleDrawer:not(.hidden) ~ #quickSheet {
+    top: auto !important; height: auto !important;
+    max-height: calc(100vh - var(--cecep-header-height) - var(--pcdock-space) - 170px) !important;
+    border-top: 0 !important; overflow-y: auto !important;
+  }
+  #chatDrawerHeader {
+    background: var(--pc-card) !important; border-bottom: 1px solid var(--pc-border) !important;
+  }
+  #chatBubbleDrawer #chatBubbleList { background: transparent !important; }
+
+  /* ===== Pengaturan PC: tampil utuh & ringkas (kartu lipat tertutup, muat tanpa scroll bila layar cukup) ===== */
+  #phoneSettings { padding-bottom: 8px !important; }
+  #phoneSettings .ps-sticky-head { padding-top: clamp(6px, 1vh, 12px) !important; padding-bottom: clamp(4px, .8vh, 10px) !important; margin-bottom: clamp(4px, .8vh, 9px) !important; }
+  #phoneSettings .ps-search { margin-bottom: clamp(4px, .8vh, 8px) !important; }
+  #phoneSettings .ps-search input { padding: clamp(5px, .8vh, 8px) 0 !important; }
+  #phoneSettings .ps-card { margin-bottom: clamp(4px, .7vh, 8px) !important; }
+  #phoneSettings .ps-grp { margin: clamp(2px, .5vh, 6px) 0 clamp(2px, .4vh, 4px) 6px !important; font-size: 11px !important; }
+  #phoneSettings .ps-row { padding: clamp(3px, .55vh, 7px) 12px !important; font-size: clamp(12px, 1.35vh, 14px) !important; line-height: 1.25 !important; }
+  #phoneSettings .ps-profile .ps-row { padding: clamp(4px, .6vh, 8px) 12px !important; }
+}

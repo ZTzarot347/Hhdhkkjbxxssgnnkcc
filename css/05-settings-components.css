@@ -1,0 +1,73 @@
+/* Tablet, akordeon pengaturan, area edit draf */
+    @media (max-width: 1050px) and (min-width: 641px) {
+      #pcStaffDock { padding: 7px; }
+      #pcStaffDock .pc-staff-list { gap: 3px; }
+      #pcStaffDock .pc-staff-item { padding: 5px; gap: 4px; border-radius: 9px; }
+      #pcStaffDock .pc-staff-head { height: 20px; min-height: 20px; gap: 3px; margin-bottom: 2px; }
+      #pcStaffDock .pc-staff-avatar { width: clamp(52px, 6vw, 64px); height: auto; min-width: 0; min-height: 0; flex-basis: auto; font-size: 30px; }
+      #pcStaffDock .pc-staff-name { font-size: 10px; line-height: 20px; }
+      #pcStaffDock .pc-staff-power { min-width: 30px; padding: 4px; font-size: 8px; }
+    }
+
+    .ps-sticky-head {
+      position: sticky; top: 0; z-index: 5; background: rgba(10,15,28,.96);
+      padding: 8px 2px 6px; margin: 0 -2px 8px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .ps-title { font-size: 16px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .ps-search {
+      display: flex; align-items: center; gap: 8px; background: #1e293b;
+      border: 1px solid #334155; border-radius: 999px; padding: 0 14px; margin-bottom: 10px;
+    }
+    .ps-search svg { width: 15px; height: 15px; color: #8b95a5; flex: 0 0 auto; }
+    .ps-search input { flex: 1; background: none; border: 0; outline: 0; color: #fff; padding: 8px 0; font-size: 13px; }
+    .ps-card { background: #182032; border: 1px solid rgba(255,255,255,.07); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
+    .ps-grp { font-size: 10px; font-weight: 700; letter-spacing: .08em; color: #94a3b8; text-transform: uppercase; margin: 0 0 4px 6px; }
+    .ps-item { border-bottom: 1px solid rgba(255,255,255,.07); }
+    .ps-item:last-child { border-bottom: 0; }
+    .ps-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 13.5px;
+      width: 100%; text-align: left; background: none; color: inherit; border: 0; cursor: pointer;
+    }
+    .ps-row:active { background: rgba(255,255,255,.06); }
+    .ps-row .ic { width: 24px; height: 24px; display: grid; place-items: center; flex: 0 0 auto; color: #cbd5e1; }
+    .ps-row .ic svg { width: 17px; height: 17px; stroke-width: 2; }
+    .ps-row > span:nth-child(2) { flex: 1; }
+    .ps-row .val { color: #94a3b8; font-size: 12px; }
+    .ps-row .arr { color: #94a3b8; font-size: 16px; transition: transform .2s; }
+    .ps-row.open .arr { transform: rotate(90deg); }
+    .ps-acc { display: none; padding: 6px 12px 12px; background: #0f172a; border-top: 1px solid rgba(255,255,255,.05); }
+    .ps-acc.open { display: block; }
+    .ps-profile { overflow: visible; }
+    .ps-profile #hdrAvatarBox { width: 34px; height: 34px; flex: 0 0 auto; overflow: hidden; }
+    #accProfile { padding: 8px 8px 0; border-radius: 0 0 16px 16px; }
+    #accProfile label { font-size: 11px; margin-bottom: 2px; }
+    #accProfile input:not([type=range]), #accProfile select { padding: 6px 9px; }
+    #accProfile .text-sm { font-size: 12px; }
+    .ps-savebar { position: sticky; bottom: -18px; z-index: 4; background: #0f172a; padding: 8px 0; }
+
+    #agentUrlModal { z-index: 80; }
+    #agentUrlModal > section { max-height: 92dvh; min-height: 0; }
+    #agentUrlRows { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+    .draft-edit-area {
+      min-height: 96px; max-height: 38dvh; overflow-y: auto;
+      -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+    }
+    #modeChatBtn, #modeCmdBtn { padding-left: 3px; padding-right: 3px; font-size: 9.5px; }
+    #toggleChatDrawerBtn { padding-left: 6px; padding-right: 6px; }
+    #bubbleWebhookControlBar { gap: 4px; }
+    #staffActiveStrip {
+      display: inline-flex; align-items: center; padding: 2px 6px;
+      border-radius: 999px; font-size: 9px; font-weight: 800; white-space: nowrap; line-height: 1;
+    }
+
+    #licenseGate {
+      position: fixed; inset: 0; z-index: 9999; background: #0f172a;
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    #licenseGate .box {
+      max-width: 360px; width: 100%; background: #1e293b;
+      border: 1px solid rgba(var(--light-rgb),.25); border-radius: 24px;
+      padding: 24px; text-align: center; box-shadow: 0 24px 48px rgba(0,0,0,.6);
+    }

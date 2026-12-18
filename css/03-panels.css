@@ -1,0 +1,86 @@
+/* Panel bawah, popover, drawer chat, pengaturan HP */
+    /* Tata Letak Panel Bawah & Overlay (Tanpa Konflik) */
+    #inlineBoardPopover, #topWorkflowBanner, #staffFocusCard {
+      transition: opacity .2s ease, transform .2s ease; will-change: opacity, transform;
+    }
+    #inlineBoardPopover {
+      z-index: 42; max-height: min(78dvh, 620px); overflow-y: auto;
+      touch-action: pan-y; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+    }
+    #topWorkflowBanner { z-index: 41; }
+    #staffFocusCard { z-index: 40; }
+
+    /* Lebar seragam untuk seluruh panel bawah (436px menempel di kiri) */
+    #quickSheet, #infoDrawer, #phoneSettings, #chatBubbleDrawer, #phoneDock {
+      left: 0; right: auto; margin-left: 0; margin-right: 0;
+      width: 436px; max-width: 100vw; box-sizing: border-box;
+    }
+
+    #phoneDock {
+      position: fixed; bottom: 0; z-index: 60;
+      display: flex; justify-content: space-around; align-items: center;
+      padding: 6px 14px calc(6px + env(safe-area-inset-bottom));
+      background: var(--bar-gradient); backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(var(--glow-rgb),.55);
+    }
+    #phoneDock button {
+      position: relative; background: none; border: 0; color: #cbd5e1;
+      -webkit-tap-highlight-color: transparent; transition: color .15s, transform .1s; cursor: pointer;
+    }
+    #phoneDock button:hover, #phoneDock button.dock-active { color: var(--brand-light); }
+    #phoneDock .sq { width: 36px; height: 36px; display: grid; place-items: center; }
+    #phoneDock .sq svg { width: 21px; height: 21px; stroke-width: 2; }
+    #phoneDock button:active { transform: scale(.88); }
+
+    #quickSheet {
+      bottom: calc(52px + env(safe-area-inset-bottom));
+      z-index: 62; padding-top: .55rem; padding-bottom: .65rem;
+      transition: opacity .2s ease, transform .2s ease;
+      overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+    }
+    #quickSheet.compact #sheetStatusRow, #quickSheet.compact #sheetStepRow { display: none; }
+    #chatBubbleDrawer:not(.hidden) ~ #quickSheet {
+      border-top-left-radius: 0; border-top-right-radius: 0; border-top-width: 0;
+    }
+
+    #chatBubbleDrawer {
+      bottom: calc(168px + env(safe-area-inset-bottom));
+      height: 40dvh; max-height: 40dvh; min-height: 180px;
+      z-index: 65; display: flex; flex-direction: column;
+      overscroll-behavior: contain;
+      border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-width: 0;
+      box-shadow: 0 -6px 18px rgba(0,0,0,.25);
+    }
+    #chatBubbleDrawer.hidden, #infoDrawer.hidden { display: none !important; }
+    #chatDrawerHeader { flex: 0 0 auto; }
+    #chatBubbleList {
+      flex: 1 1 0; min-height: 0; padding: 8px 10px;
+      overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      touch-action: pan-y; scrollbar-gutter: stable;
+    }
+
+    #infoDrawer {
+      top: auto; bottom: calc(52px + env(safe-area-inset-bottom));
+      height: 40dvh; max-height: 40dvh;
+      border-radius: 20px 20px 0 0; z-index: 65;
+      display: flex; flex-direction: column; touch-action: pan-y;
+    }
+    #drawerBody {
+      flex: 1 1 0; min-height: 0; overflow-y: auto;
+      -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+    }
+
+    #phoneSettings {
+      position: fixed; top: auto; bottom: calc(52px + env(safe-area-inset-bottom));
+      height: 40dvh; max-height: 40dvh; z-index: 65;
+      background: rgba(10,15,28,.97); backdrop-filter: blur(16px); color: #f8fafc;
+      overflow-y: auto; overscroll-behavior: contain; display: none;
+      border-top: 1.5px solid rgba(var(--light-rgb),.45); border-radius: 20px 20px 0 0;
+      box-shadow: 0 -12px 32px rgba(0,0,0,.72); padding: 0 12px 18px;
+    }
+    #phoneSettings.open { display: block; }
+    body.settings-sheet-open #quickSheet,
+    body.settings-sheet-open #chatBubbleDrawer,
+    body.settings-sheet-open #infoDrawer { display: none !important; }
+    @media (max-height: 500px) { #phoneSettings { height: 70dvh; max-height: 70dvh; } }
