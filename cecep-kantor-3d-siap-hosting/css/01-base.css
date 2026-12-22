@@ -1,0 +1,81 @@
+/* Variabel, keyframes, kanvas, utilitas */
+    :root {
+      /* === PALET MEREK — Indigo → Violet. Ubah warna tampilan CUKUP di blok ini === */
+      --accent: #4f46e5;                                         /* aksen tombol/panel (juga diubah tombol Tema di JS) */
+      --brand-1: #312e81; --brand-2: #4338ca; --brand-3: #6d28d9; /* satu set warna: header, bar navigasi, dock staf */
+      --bar-gradient: linear-gradient(105deg, var(--brand-1) 0%, var(--brand-2) 46%, var(--brand-3) 100%);  /* header + bar navigasi + dock staf */
+      --panel-gradient: linear-gradient(155deg, var(--brand-2) 0%, var(--brand-1) 55%, var(--brand-deep) 100%); /* panel pengaturan (versi gelap) */
+      --brand-light: #818cf8; --brand-ink: #e0e7ff; --brand-deep: #1e1b4b;
+      --glow-rgb: 165,180,252; --soft-rgb: 199,210,254; --light-rgb: 129,140,248; /* garis & kilau terang */
+      --deep-rgb: 30,27,75; --b1-rgb: 49,46,129; --mid-rgb: 67,56,202;            /* panel gelap & bayangan */
+    }
+    .accent-\[\#1a73e8\] { accent-color: var(--accent) !important; }
+    .bg-\[\#1a73e8\] { background-color: var(--accent) !important; }
+    .text-\[\#1a73e8\] { color: var(--accent) !important; }
+    .border-\[\#1a73e8\] { border-color: var(--accent) !important; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      overflow: hidden;
+    }
+    body.h-screen { height: 100dvh !important; }
+
+    #office3dCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #office3dCanvas:active { cursor: grabbing; }
+
+    @keyframes pulseSoft { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .pulse-soft { animation: pulseSoft 2s ease-in-out infinite; }
+    @keyframes lampBrightBlink {
+      0%, 100% { opacity: 1; transform: scale(1.12); box-shadow: 0 0 12px #ff1e56, 0 0 4px #ffffff; }
+      50% { opacity: 0.55; transform: scale(0.95); box-shadow: 0 0 4px #f43f5e; }
+    }
+    .lamp-bright-blink { animation: lampBrightBlink 0.75s ease-in-out infinite; }
+    @keyframes recBlink { 50% { opacity: .25; } }
+    .rec-lamp {
+      display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+      background: #34d399; box-shadow: 0 0 6px #34d399;
+      margin-right: 6px; vertical-align: middle; flex: 0 0 auto;
+    }
+    .rec-lamp.on { background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: recBlink 1s infinite; }
+
+    body.win-compact #appFrame {
+      width: 82vw; height: 78vh; margin: auto; border-radius: 1.25rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+      border: 2px solid var(--accent); overflow: hidden;
+    }
+    body.clean-mode .ui-chrome { opacity: 0; pointer-events: none; }
+    .ui-chrome { transition: opacity 0.25s ease, transform 0.25s ease; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .qtile {
+      display: flex; align-items: center; justify-content: center;
+      padding: 5px 4px; border-radius: 0.6rem; font-size: 10px; font-weight: 700;
+      color: #f8fafc; background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: background 0.15s ease, transform 0.1s ease;
+      -webkit-tap-highlight-color: transparent; min-height: 26px;
+    }
+    .qtile:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.22); }
+    .cam-ico {
+      width: 30px; height: 26px; flex: 0 0 auto; display: grid; place-items: center;
+      border-radius: 0.55rem; color: #f8fafc; font-size: 11px; font-weight: 800;
+      -webkit-tap-highlight-color: transparent; transition: background .15s ease, transform .1s ease;
+    }
+    .cam-ico:active { transform: scale(.92); background: rgba(255,255,255,.22); }
+
+    #webglError {
+      position: absolute; inset: 0; z-index: 5; display: none;
+      align-items: center; justify-content: center; padding: 24px;
+      text-align: center; color: #0f172a; background: #e2e8f0;
+      font-size: 13px; font-weight: 600; line-height: 1.5;
+    }

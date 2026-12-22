@@ -1,0 +1,353 @@
+/* Lapisan Polish UI Senior Engineer (berlaku selaras di Desktop & Mobile)
+   Memperhalus tipografi, scrollbar, kartu, input, modal, fokus staf, dan license gate
+   tanpa mengubah ID atau alur kerja JavaScript yang sudah ada. */
+
+:root {
+  --ui-surface: rgba(15, 23, 42, 0.90);
+  --ui-surface-elevated: rgba(30, 41, 59, 0.86);
+  --ui-border: rgba(148, 163, 184, 0.18);
+  --ui-border-accent: rgba(129, 140, 248, 0.45);
+  --ui-shadow-lg: 0 22px 50px rgba(0, 0, 0, 0.55);
+}
+
+/* ===== Scrollbar modern & tipis ===== */
+#chatBubbleList, #drawerBody, #phoneSettings, #agentUrlRows, #glbListBody, #staffTodoList, #inlineBoardPopover {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(129, 140, 248, 0.32) transparent;
+}
+#chatBubbleList::-webkit-scrollbar,
+#drawerBody::-webkit-scrollbar,
+#phoneSettings::-webkit-scrollbar,
+#agentUrlRows::-webkit-scrollbar,
+#glbListBody::-webkit-scrollbar,
+#staffTodoList::-webkit-scrollbar,
+#inlineBoardPopover::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+#chatBubbleList::-webkit-scrollbar-thumb,
+#drawerBody::-webkit-scrollbar-thumb,
+#phoneSettings::-webkit-scrollbar-thumb,
+#agentUrlRows::-webkit-scrollbar-thumb,
+#glbListBody::-webkit-scrollbar-thumb,
+#staffTodoList::-webkit-scrollbar-thumb,
+#inlineBoardPopover::-webkit-scrollbar-thumb {
+  background: rgba(129, 140, 248, 0.32);
+  border-radius: 999px;
+}
+#chatBubbleList::-webkit-scrollbar-thumb:hover,
+#drawerBody::-webkit-scrollbar-thumb:hover,
+#phoneSettings::-webkit-scrollbar-thumb:hover,
+#agentUrlRows::-webkit-scrollbar-thumb:hover {
+  background: rgba(129, 140, 248, 0.55);
+}
+
+/* ===== Tipografi angka rapi ===== */
+#hdrClock, #hdrDate, #officeClock, #officeDate, #chatBubbleCount, #todoCountBadge, #makeQuotaInput {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Panel Perintah & Input Obrolan AI ===== */
+#quickSheet {
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+  padding-bottom: 12px !important;
+}
+#sheetStepRow {
+  background: rgba(30, 41, 59, 0.62) !important;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  padding: 7px 10px !important;
+  border-radius: 12px !important;
+}
+#bubbleWebhookControlBar {
+  background: rgba(11, 15, 25, 0.72) !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 14px !important;
+  padding: 5px !important;
+  gap: 6px !important;
+}
+#toggleChatDrawerBtn {
+  background: rgba(30, 41, 59, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 10px !important;
+  padding: 4px 10px !important;
+  color: #e2e8f0 !important;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+#toggleChatDrawerBtn:hover {
+  background: rgba(51, 65, 85, 0.95) !important;
+  border-color: var(--ui-border-accent) !important;
+}
+#modeButtonsFoldArea > div {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 10px !important;
+}
+#commandInput {
+  height: 40px !important;
+  border-radius: 12px !important;
+  background: rgba(248, 250, 252, 0.96) !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+#commandInput:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.28) !important;
+}
+#chatAttachBtn {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 12px !important;
+  background: rgba(30, 41, 59, 0.88) !important;
+  border: 1px solid var(--ui-border) !important;
+  color: #a5b4fc !important;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+#chatAttachBtn:hover {
+  background: rgba(51, 65, 85, 0.96) !important;
+  border-color: var(--ui-border-accent) !important;
+}
+#commandForm button[type="submit"] {
+  height: 40px !important;
+  padding: 0 16px !important;
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #4f46e5, #6366f1) !important;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+#commandForm button[type="submit"]:hover {
+  filter: brightness(1.08);
+}
+
+/* ===== Info Drawer (Staf, Analitik, Riwayat) ===== */
+#infoDrawer {
+  background: var(--ui-surface) !important;
+  color: #f8fafc !important;
+  border: 1px solid var(--ui-border) !important;
+}
+#infoDrawer > div:first-child {
+  background: linear-gradient(120deg, rgba(30, 41, 59, 0.96), rgba(49, 46, 129, 0.85)) !important;
+  border-bottom: 1px solid var(--ui-border);
+  padding: 12px 16px !important;
+}
+#infoDrawer #drawerBody {
+  background: rgba(11, 15, 25, 0.55);
+  color: #e2e8f0;
+  padding: 14px !important;
+}
+/* Kartu putih Tailwind di dalam infoDrawer agar tetap terbaca kontras & serasi */
+#infoDrawer #drawerBody .bg-white,
+#infoDrawer #drawerBody .bg-slate-50,
+#infoDrawer #drawerBody .bg-slate-100 {
+  color: #0f172a;
+}
+
+/* ===== Kartu Fokus Staf (saat klik karakter 3D) ===== */
+#staffFocusCard {
+  background: rgba(15, 23, 42, 0.92) !important;
+  backdrop-filter: blur(22px) !important;
+  color: #f8fafc !important;
+  border: 1px solid var(--ui-border-accent) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--ui-shadow-lg) !important;
+}
+#staffFocusCard > div:first-child {
+  background: linear-gradient(125deg, #312e81, #4f46e5) !important;
+  padding: 11px 14px !important;
+}
+#staffFocusCard #focusTaskDesc { color: #cbd5e1 !important; }
+#staffFocusCard .bg-slate-100 {
+  background: rgba(30, 41, 59, 0.82) !important;
+  border-color: var(--ui-border) !important;
+  color: #e2e8f0 !important;
+}
+#staffFocusCard #focusConnBadge { color: #cbd5e1 !important; }
+#staffFocusCard #staffTodoInput {
+  background: rgba(11, 15, 25, 0.82) !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+  color: #f8fafc !important;
+}
+#staffFocusCard .border-t.border-slate-200 {
+  border-color: var(--ui-border) !important;
+}
+#staffFocusCard #focusOpenUrlCfgBtn { color: #a5b4fc !important; }
+
+/* ===== Modal Admin & GLB & Popover ===== */
+#agentUrlModal > section,
+#glbModal > div,
+#inlineBoardPopover,
+#topWorkflowBanner {
+  border: 1px solid var(--ui-border-accent) !important;
+  box-shadow: var(--ui-shadow-lg) !important;
+  border-radius: 20px !important;
+}
+#agentUrlModal > section { background: #0f172a !important; }
+#glbModal > div { background: #0f172a !important; }
+#inlineBoardPopover {
+  background: rgba(15, 23, 42, 0.94) !important;
+  border-radius: 18px !important;
+}
+#topWorkflowBanner {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border: 1px solid rgba(99, 102, 241, 0.5) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42) !important;
+}
+#toastBox {
+  background: rgba(15, 23, 42, 0.95) !important;
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(129, 140, 248, 0.45) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45) !important;
+  border-radius: 12px !important;
+  font-weight: 600;
+}
+
+/* ===== License Gate: tampil mewah seperti SaaS modern ===== */
+#licenseGate {
+  background:
+    radial-gradient(ellipse at 25% 15%, rgba(79, 70, 229, 0.28), transparent 52%),
+    radial-gradient(ellipse at 80% 85%, rgba(14, 165, 233, 0.20), transparent 50%),
+    #0b0f19 !important;
+  backdrop-filter: blur(10px);
+}
+#licenseGate .box {
+  max-width: 390px !important;
+  background: rgba(15, 23, 42, 0.90) !important;
+  backdrop-filter: blur(22px) !important;
+  border: 1px solid rgba(129, 140, 248, 0.35) !important;
+  border-radius: 26px !important;
+  padding: 28px 26px !important;
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+}
+#licenseGate #licInput {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+#licenseGate #licInput:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+}
+#licenseGate #licBtn {
+  background: linear-gradient(135deg, #4f46e5, #6366f1) !important;
+  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+#licenseGate #licBtn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+/* ===== Penyesuaian Mobile (≤640px) agar tetap rapi ===== */
+@media (max-width: 640px) {
+  .cecep-header {
+    background: linear-gradient(120deg, rgba(15, 23, 42, 0.95), rgba(30, 27, 75, 0.94)) !important;
+    backdrop-filter: blur(18px);
+    border: 0 !important;
+    border-bottom: 1px solid rgba(129, 140, 248, 0.28) !important;
+    border-radius: 0 0 16px 16px !important;
+  }
+  .cecep-meta-chip {
+    background: rgba(30, 41, 59, 0.85) !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    box-shadow: none !important;
+  }
+  .cecep-meta-chip.cecep-online {
+    color: #34d399 !important;
+    background: rgba(16, 185, 129, 0.14) !important;
+    border-color: rgba(16, 185, 129, 0.35) !important;
+  }
+  #phoneDock {
+    background: rgba(15, 23, 42, 0.94) !important;
+    backdrop-filter: blur(20px) !important;
+    border-top: 1px solid rgba(148, 163, 184, 0.20) !important;
+  }
+  #phoneDock button.dock-active {
+    color: #a5b4fc !important;
+  }
+}
+
+/* ===== Tombol Mode Bersih ===== */
+#cleanControls button {
+  backdrop-filter: blur(16px);
+  border-color: rgba(129, 140, 248, 0.35) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* ===== Bar Alur Kerja Otomatis 4 Tahap (1 API Gemini) ===== */
+#autoChainBar {
+  margin-top: 6px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(129, 140, 248, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#autoChainTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#autoChainSteps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.chain-pill {
+  text-align: center;
+  padding: 3px 4px;
+  border-radius: 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.2s ease;
+}
+.chain-pill.is-active {
+  color: #ffffff;
+  background: rgba(99, 102, 241, 0.35);
+  border-color: rgba(165, 180, 252, 0.75);
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.35);
+}
+.chain-pill.is-done {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.45);
+}
+.chain-pill.is-error {
+  color: #fb7185;
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(244, 63, 94, 0.45);
+}
+#startAutoChainBtn {
+  background: linear-gradient(135deg, #059669, #10b981);
+  color: #ffffff;
+  border: 0;
+  border-radius: 9px;
+  padding: 5px 10px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+#startAutoChainBtn:hover { filter: brightness(1.08); }
+#startAutoChainBtn:disabled { opacity: 0.6; cursor: wait; }
+#stopAutoChainBtn {
+  background: rgba(244, 63, 94, 0.22);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  border-radius: 9px;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
