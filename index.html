@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <title>AI Agent - Cecep v2.0 — Bekerja cerdas, berkreasi tanpa batas</title>
+  <meta name="description" content="AI Agent - Cecep v2.0: Kantor virtual 3D interaktif dengan 8 staf AI, Gemini Agent Engine v2.0 (Memory, Tool Calling, Multimodal), dan otomatisasi webhook." />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="AI Agent" />
+  <meta name="apple-mobile-web-app-title" content="AI Agent" />
+  <link rel="manifest" href="./manifest.json" />
+  <script src="js/00-network-guard.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="js/00a-tailwind-palette.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/01-base.css" />
+  <link rel="stylesheet" href="css/02-header.css" />
+  <link rel="stylesheet" href="css/03-panels.css" />
+  <link rel="stylesheet" href="css/04-desktop-layout.css" />
+  <link rel="stylesheet" href="css/05-settings-components.css" />
+  <link rel="stylesheet" href="css/06-desktop-office.css" />
+  <link rel="stylesheet" href="css/07-pc-dock-frame.css" />
+  <link rel="stylesheet" href="css/08-ui-polish.css" />
+</head>
+<body class="h-screen w-screen flex items-center justify-center bg-slate-950 select-none">
+
+  <div id="appFrame" class="relative w-full h-full bg-slate-200 overflow-hidden transition-all duration-300">
+    <div id="viewportContainer" class="absolute inset-0 w-full h-full bg-slate-200">
+      <canvas id="office3dCanvas"></canvas>
+      <div id="webglError"></div>
+    </div>
+
+    <!-- Header Utama -->
+    <header id="topHeaderBar" class="ui-chrome cecep-header fixed top-0 inset-x-0 z-30 text-white">
+      <div class="cecep-header-inner">
+        <div class="cecep-brand">
+          <button type="button" id="logoAiBtn" class="cecep-logo" aria-label="Ganti Logo AI" title="Klik untuk ganti logo AI">
+            <span id="logoAiDisplay" class="flex items-center justify-center w-full h-full">
+              <svg viewBox="0 0 36 36" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="16.5" y="2" width="3" height="5" rx="1.5" fill="#818cf8"/>
+                <circle cx="18" cy="2.5" r="2.2" fill="#fbbf24"/>
+                <rect x="6" y="8" width="24" height="20" rx="6" fill="#0f172a" stroke="#818cf8" stroke-width="2.2"/>
+                <rect x="2.5" y="14" width="3.5" height="8" rx="1.7" fill="#818cf8"/>
+                <rect x="30" y="14" width="3.5" height="8" rx="1.7" fill="#818cf8"/>
+                <circle cx="13" cy="17" r="2.6" fill="#818cf8"/>
+                <circle cx="23" cy="17" r="2.6" fill="#818cf8"/>
+                <rect x="12.5" y="22.5" width="11" height="2.4" rx="1.2" fill="#fbbf24"/>
+              </svg>
+            </span>
+          </button>
+          <input type="file" id="logoAiFileInput" accept="image/*" class="hidden" />
+          <div class="cecep-brand-copy">
+            <div id="hdrWorkplaceTitle" class="cecep-brand-title">AI AGENT -CECEP</div>
+            <div id="hdrWorkplaceTagline" class="cecep-brand-tagline">Bekerja cerdas <span>•</span> berkreasi tanpa batas</div>
+          </div>
+        </div>
+
+        <div class="cecep-header-meta">
+          <div class="cecep-meta-chip cecep-online"><span id="hdrStatusDot" class="cecep-status-dot pulse-soft"></span><span id="hdrStatusText">Online</span></div>
+          <div class="cecep-meta-chip cecep-time"><i data-lucide="clock-3"></i><span id="hdrClock">06:49 WIB</span></div>
+          <div class="cecep-meta-chip cecep-date"><i data-lucide="calendar-days"></i><span id="hdrDate">Sab, 12 Des 2026</span></div>
+          <div id="hdrRecChip" class="cecep-meta-chip" style="display:none"><span class="rec-lamp on" style="margin-right:0"></span><span id="hdrRecText">REC 00:00</span></div>
+          <input type="file" id="profilePhotoFileInput" accept="image/*" class="hidden" />
+        </div>
+
+        <button type="button" id="hdrProfileBtn" class="cecep-profile" aria-label="Ganti foto profil" title="Ketuk untuk simpan foto profil">
+          <span id="hdrAvatarTop" class="cecep-avatar">C</span>
+          <i data-lucide="camera" class="cecep-chevron"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Panel Edit Langsung Papan Layar Dinding -->
+    <div id="inlineBoardPopover" class="ui-chrome hidden fixed top-[76px] sm:top-14 left-1/2 -translate-x-1/2 w-[calc(100vw-1.5rem)] max-w-sm bg-slate-900/95 backdrop-blur-xl text-white rounded-2xl border-2 border-[#1a73e8] shadow-2xl p-3 space-y-2.5 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="font-extrabold text-sky-300">Edit Langsung Papan Layar Dinding</span>
+        <button type="button" id="closeInlineBoardBtn" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold">✕</button>
+      </div>
+      <div class="space-y-1.5">
+        <input type="text" id="inlineBoardLine1" maxlength="40" placeholder="Baris 1 (Judul Utama)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-sky-400" />
+        <input type="text" id="inlineBoardLine2" maxlength="40" placeholder="Baris 2 (Subjudul)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-sky-400" />
+        <input type="text" id="inlineBoardLine3" maxlength="40" placeholder="Baris 3 (Tagline)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-sky-400" />
+      </div>
+      <div class="flex items-center gap-1.5 pt-0.5">
+        <span class="text-[10.5px] text-slate-300 shrink-0">Ukuran:</span>
+        <button type="button" data-ibscale="0.7" class="ibscale-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold">Kecil</button>
+        <button type="button" data-ibscale="1.0" class="ibscale-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold">Normal</button>
+        <button type="button" data-ibscale="1.35" class="ibscale-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold">Besar</button>
+        <input type="range" id="inlineBoardScaleRange" min="0.55" max="1.65" step="0.05" value="1.0" class="flex-1 accent-sky-400" />
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <span id="inlineBoardScaleVal" class="text-[10px] text-amber-300 font-bold">Skala: 100%</span>
+        <button type="button" id="saveInlineBoardBtn" class="px-3 py-1.5 rounded-lg bg-[#1a73e8] hover:bg-blue-600 text-white font-extrabold text-[11px]">Simpan Papan</button>
+      </div>
+    </div>
+
+    <!-- Form Pengaturan Profil & Penyedia AI (Dipindahkan otomatis ke Pengaturan HP) -->
+    <div id="profileForm" class="hidden">
+      <div class="space-y-2 text-xs">
+        <div class="p-2 rounded-xl bg-slate-950/90 border border-[#1a73e8]/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-sky-300 text-xs">Penyedia AI (v2.0 Engine)</span>
+            <span class="text-[10px] text-emerald-300 font-semibold">Memory + Tools + Foto</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="aiProviderSelect" class="block text-slate-300 font-semibold mb-1">Pilih Penyedia API</label>
+              <select id="aiProviderSelect" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white font-semibold focus:outline-none focus:border-sky-400">
+                <option value="gemini">Google Gemini (AI Studio - Direkomendasikan)</option>
+                <option value="groq">Groq (Llama / Mixtral Cepat)</option>
+                <option value="openrouter">OpenRouter (Multi Model)</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="openai">OpenAI (GPT)</option>
+                <option value="claude">Anthropic Claude</option>
+              </select>
+            </div>
+            <div>
+              <label for="aiModelInput" class="block text-slate-300 font-semibold mb-1">Nama Model Gemini / AI</label>
+              <select id="aiModelPreset" class="w-full mb-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white font-semibold focus:outline-none focus:border-sky-400">
+                <option value="">Otomatis (Gemini 3.5 Flash Lite)</option>
+                <option value="gemini-3.8-flash">Gemini 3.8 Flash (Cepat &amp; Agentik)</option>
+                <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Cerdas &amp; Stabil)</option>
+                <option value="gemini-4-neon">Gemini 4 Neon (Analisis Kompleks)</option>
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (Hemat Token, default)</option>
+                <option value="__custom">Nama lain (ketik di bawah)</option>
+              </select>
+              <input type="text" id="aiModelInput" placeholder="gemini-3.5-flash-lite" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+            </div>
+          </div>
+          <div>
+            <label for="aiGlobalApiKeyInput" class="block text-slate-300 font-semibold mb-1">API Key</label>
+            <div class="flex gap-1.5">
+              <input type="password" id="aiGlobalApiKeyInput" autocomplete="off" placeholder="Tempel API Key Gemini / penyedia pilihan..." class="flex-1 min-w-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-white focus:outline-none focus:border-sky-400" />
+              <button type="button" id="toggleGlobalApiVisBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold shrink-0">Lihat</button>
+              <button type="button" id="testGlobalApiBtn" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shrink-0">Uji API</button>
+            </div>
+            <div id="apiTestStatus" class="mt-1.5 text-[11px] font-semibold text-slate-400">Belum diuji. Tempel API Key lalu klik Uji API.</div>
+          </div>
+          <label class="flex items-center justify-between pt-1 text-[11px] text-slate-300 cursor-pointer">
+            <span>Aktifkan Memori Percakapan &amp; Tool Delegation Gemini</span>
+            <input type="checkbox" id="geminiMemoryToggle" checked class="w-4 h-4 accent-sky-400" />
+          </label>
+        </div>
+
+        <div class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sky-300">Papan Layar Dinding Ruangan Cecep</span>
+            <span id="boardScaleLabel" class="text-[11px] font-extrabold text-amber-300">Ukuran: 100%</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" id="boardLine1Input" maxlength="40" placeholder="Baris 1" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white text-xs" />
+            <input type="text" id="boardLine2Input" maxlength="40" placeholder="Baris 2" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white text-xs" />
+            <input type="text" id="boardLine3Input" maxlength="40" placeholder="Baris 3" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white text-xs" />
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <span class="text-[11px] text-slate-300 shrink-0">Ukuran Papan:</span>
+            <button type="button" data-bscale="0.7" class="bscale-preset px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-bold">Kecil</button>
+            <button type="button" data-bscale="1.0" class="bscale-preset px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-bold">Normal</button>
+            <button type="button" data-bscale="1.35" class="bscale-preset px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-bold">Besar</button>
+            <input type="range" id="boardScaleRange" min="0.55" max="1.65" step="0.05" value="1.0" class="flex-1 accent-sky-400" />
+          </div>
+        </div>
+
+        <div class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sky-300">Label Belakang Komputer</span>
+            <span id="deskBadgeScaleLabel" class="text-[11px] font-extrabold text-amber-300">Ukuran: 100%</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-dscale="0.65" class="dscale-preset px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-bold">Kecil</button>
+            <button type="button" data-dscale="1.0" class="dscale-preset px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-bold">Normal</button>
+            <button type="button" data-dscale="1.5" class="dscale-preset px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-bold">Besar</button>
+            <input type="range" id="deskBadgeScaleRange" min="0.5" max="1.8" step="0.05" value="1.0" class="flex-1 accent-sky-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center gap-2">
+            <div id="modalAvatarPreview" class="w-12 h-12 rounded-full bg-amber-400 text-slate-950 font-black text-lg flex items-center justify-center overflow-hidden border-2 border-white shrink-0">C</div>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-white">Foto Pemilik</div>
+              <div class="flex flex-wrap gap-1.5 mt-1.5">
+                <button type="button" id="btnPickProfilePhoto" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px]">Ganti Foto</button>
+                <button type="button" id="btnResetProfilePhoto" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-[11px]">Reset</button>
+              </div>
+            </div>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center gap-2">
+            <div id="modalLogoPreview" class="w-12 h-12 rounded-xl bg-slate-950 border border-sky-400/70 flex items-center justify-center overflow-hidden shrink-0">🤖</div>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-white">Logo AI Kiri</div>
+              <div class="flex flex-wrap gap-1.5 mt-1.5">
+                <button type="button" id="btnPickAiLogo" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px]">Ganti Logo</button>
+                <button type="button" id="btnResetAiLogo" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-[11px]">Robot Default</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-sm text-white">Saklar ON / OFF Koneksi Semua Agen</div>
+            <div class="text-[11px] text-slate-400">Matikan saat tidak digunakan agar tidak ada pemanggilan API/Webhook keluar.</div>
+          </div>
+          <button type="button" id="masterPowerToggleBtn" class="px-4 py-2 rounded-full font-extrabold text-xs bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">ON</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="workplaceNameInput" class="block text-slate-300 font-semibold mb-1">Nama Workplace (Header)</label>
+            <input type="text" id="workplaceNameInput" value="AI AGENT -CECEP" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label for="workplaceTaglineInput" class="block text-slate-300 font-semibold mb-1">Slogan / Tagline</label>
+            <input type="text" id="workplaceTaglineInput" value="Bekerja cerdas • berkreasi tanpa batas" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="profileNameInput" class="block text-slate-300 font-semibold mb-1">Nama Profil</label>
+            <input type="text" id="profileNameInput" value="Cecep" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label for="profileRoleInput" class="block text-slate-300 font-semibold mb-1">Jabatan / Peran</label>
+            <input type="text" id="profileRoleInput" value="Manager Utama" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+      </div>
+      <div class="ps-savebar">
+        <button type="button" id="saveProfileSettingsBtn" class="w-full py-2 rounded-lg bg-[#1a73e8] text-white text-xs font-extrabold">Simpan Pengaturan</button>
+      </div>
+    </div>
+
+    <!-- Menu Admin: Kartu Lipat per Staf & Kuota Make -->
+    <div id="agentUrlModal" class="ui-chrome hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="adminModalHeaderTitleInput">
+      <section class="w-full max-w-3xl max-h-[92vh] overflow-hidden rounded-2xl border border-sky-300/50 bg-slate-900 text-white shadow-2xl flex flex-col">
+        <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 to-indigo-800 flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1 space-y-1">
+            <input type="text" id="adminModalHeaderTitleInput" placeholder="Menu Admin — Paket Data & Webhook 8 Staf" class="w-full bg-white/10 hover:bg-white/15 focus:bg-slate-950/60 border border-white/25 rounded-lg px-2 py-0.5 font-extrabold text-sm text-white placeholder-sky-100/80 focus:outline-none" />
+            <input type="text" id="adminModalHeaderSubInput" placeholder="Kartu lipat per staf · Peran terkunci · Multi-URL folder/tugas · Uji koneksi" class="w-full bg-white/10 hover:bg-white/15 focus:bg-slate-950/60 border border-white/20 rounded-lg px-2 py-0.5 text-[11px] text-sky-100 placeholder-sky-200/75 focus:outline-none" />
+          </div>
+          <button type="button" id="closeAgentUrlSettings" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0" aria-label="Tutup">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <div class="px-4 py-2 bg-slate-950/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+            <span>Kunci: <strong id="backendLockBadge" class="text-emerald-300">Terkunci</strong></span>
+            <span class="text-slate-600">|</span>
+            <span class="inline-flex items-center gap-1">
+              Sisa Operasi Make:
+              <input type="number" id="makeQuotaInput" min="0" max="10000" value="98" class="w-14 rounded bg-slate-800 border border-slate-600 px-1.5 py-0.5 text-center font-extrabold text-amber-300 text-[11px]" />
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="copyMakeGuideBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 font-bold text-[11px]">Salin JSON Make</button>
+            <button type="button" id="exportStaffPackBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-bold text-[11px]">Ekspor Paket</button>
+            <button type="button" id="importStaffPackBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-emerald-300 font-bold text-[11px]">Impor Paket</button>
+            <input type="file" id="importStaffPackInput" accept=".json,application/json" class="hidden" />
+            <button type="button" id="toggleBackendLockBtn" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px]">Buka Kunci Edit</button>
+            <span id="agentUrlSavedState" class="text-[10px] text-emerald-300">Siap</span>
+          </div>
+        </div>
+
+        <div class="p-3 sm:p-4 overflow-y-auto space-y-2.5" id="agentUrlRows"></div>
+
+        <div class="p-3 border-t border-slate-700 bg-slate-950/80 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" id="disableAllUrlsBtn" class="px-3 py-2 rounded-lg border border-amber-500/50 text-amber-200 text-xs font-bold hover:bg-amber-950/50">Matikan Semua Staf</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" id="saveAllAgentUrls" class="px-4 py-2 rounded-lg bg-[#1a73e8] hover:bg-blue-600 text-white text-xs font-extrabold">Simpan &amp; Kunci Semua</button>
+            <button type="button" id="closeAgentUrlSettingsBottom" class="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">Tutup</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Banner Alur Tugas Atas -->
+    <div id="topWorkflowBanner" class="ui-chrome hidden fixed top-[74px] sm:top-12 left-1/2 -translate-x-1/2 w-[calc(100vw-1.5rem)] max-w-md bg-slate-900/95 backdrop-blur-xl text-white rounded-2xl border-2 border-[#1a73e8] shadow-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Alur Tugas Aktif</div>
+        <div id="topWfBannerText" class="text-xs font-bold text-white truncate">Tahap 1/5 · Arahan Manager → Admin</div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="topNextStepBtn" class="px-2.5 py-1 rounded-full bg-[#1a73e8] hover:bg-blue-600 text-white text-[11px] font-bold">Lanjut</button>
+        <button type="button" id="closeTopWfBannerBtn" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold">✕</button>
+      </div>
+    </div>
+
+    <!-- Kontrol Mode Bersih -->
+    <div id="cleanControls" class="hidden fixed top-3 right-3 z-50 flex items-center gap-2">
+      <button type="button" id="toggleAutoPanBtn" class="bg-[#1a73e8]/90 hover:bg-blue-600 text-white text-xs px-3 py-1.5 rounded-full border border-white/25 shadow-lg font-semibold">
+        <span id="autoPanLabel">Auto-Pan: Aktif</span>
+      </button>
+      <button type="button" id="exitCleanBtn" class="bg-slate-900/85 hover:bg-slate-800 text-white text-xs px-3 py-1.5 rounded-full border border-white/25 shadow-lg font-semibold">
+        Tampilkan UI
+      </button>
+    </div>
+
+    <!-- Kartu Fokus Staf (Klik Karakter 3D) -->
+    <div id="staffFocusCard" class="ui-chrome hidden fixed top-[74px] sm:top-12 left-3 sm:left-5 w-[calc(100vw-1.5rem)] max-w-xs bg-white/95 backdrop-blur-xl text-slate-900 rounded-2xl border-2 border-[#1a73e8] shadow-2xl overflow-hidden transition-all">
+      <div class="px-3.5 py-2 bg-gradient-to-r from-indigo-600 to-violet-700 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="focusIconBadge" class="text-base">👑</span>
+          <div>
+            <div id="focusRoleTitle" class="text-xs font-extrabold leading-tight">Cecep — Manager Utama</div>
+            <div id="focusStatusPill" class="text-[10px] text-sky-100 font-medium">Sedang Bekerja</div>
+          </div>
+        </div>
+        <button type="button" id="closeFocusCardBtn" class="text-white/80 hover:text-white p-0.5">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-3 text-xs space-y-2.5">
+        <p id="focusTaskDesc" class="text-slate-700 leading-relaxed font-medium"></p>
+        <div id="focusShortcutWrap" class="hidden">
+          <a id="focusShortcutLink" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-1.5 px-3 rounded-lg bg-[#1a73e8] hover:bg-blue-600 text-white font-bold text-[11px] flex items-center justify-center gap-1.5">
+            <span id="focusShortcutLabel">Buka Pintasan</span>
+          </a>
+        </div>
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-[11px]">
+          <span id="focusConnBadge" class="font-semibold text-slate-700">Webhook/API: Belum diatur</span>
+          <button type="button" id="focusOpenUrlCfgBtn" class="text-[#1a73e8] font-bold hover:underline">Atur Kartu</button>
+        </div>
+        <div class="pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-bold text-[#1a73e8] text-[11px] uppercase tracking-wide">Catatan Tugas Divisi (Offline)</span>
+            <span id="todoCountBadge" class="text-[10px] bg-blue-100 text-[#1a73e8] px-1.5 py-0.5 rounded-full font-bold">0</span>
+          </div>
+          <form id="staffTodoForm" class="flex gap-1.5 mb-2">
+            <input type="text" id="staffTodoInput" placeholder="Tambah tugas baru..." class="flex-1 px-2.5 py-1 text-xs bg-slate-100 border border-slate-300 rounded-lg focus:outline-none focus:border-[#1a73e8]" />
+            <button type="submit" class="px-2.5 py-1 rounded-lg bg-[#1a73e8] hover:bg-blue-600 text-white font-bold text-xs">+</button>
+          </form>
+          <div id="staffTodoList" class="max-h-28 overflow-y-auto space-y-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gelembung Chat & Persetujuan Draf -->
+    <div id="chatBubbleDrawer" class="ui-chrome hidden fixed bg-slate-900/95 backdrop-blur-xl text-white rounded-2xl border-2 border-[#1a73e8] shadow-2xl overflow-hidden">
+      <div id="chatDrawerHeader" class="px-3 py-1 bg-[#1a73e8] text-white flex items-center justify-between gap-2">
+        <div class="flex flex-col min-w-0 leading-tight">
+          <span id="chatDrawerHeaderTitle" class="text-[11.5px] font-extrabold truncate">Ruang Komunikasi &amp; Persetujuan</span>
+          <span class="text-[8.5px] font-semibold text-white/75 truncate">Otomatis terhapus setelah lebih dari 20 percakapan</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="clearMemoryBtn" title="Hapus memori konteks AI" class="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-[9.5px] font-bold cursor-pointer">Reset Memori</button>
+          <button type="button" id="clearChatBubblesBtn" class="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-[9.5px] font-bold cursor-pointer">Bersihkan</button>
+          <button type="button" id="closeChatDrawerBtn" aria-label="Tutup gelembung" class="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-[11px] font-bold cursor-pointer">✕</button>
+        </div>
+      </div>
+      <div id="chatBubbleList" class="text-xs"></div>
+    </div>
+
+    <div id="quickBackdrop" class="ui-chrome hidden fixed inset-0 z-30 bg-transparent"></div>
+
+    <!-- Panel Komunikasi & Kontrol Webhook -->
+    <section id="quickSheet" class="ui-chrome hidden fixed overflow-y-auto no-scrollbar bg-slate-900/95 backdrop-blur-xl text-white rounded-t-3xl border-t border-sky-400/35 shadow-2xl px-3.5">
+      <button type="button" id="compactToggleBtn" aria-pressed="true" class="hidden">Penuh</button>
+      <button type="button" id="sheetHandle" aria-expanded="false" aria-label="Buka / tutup pengaturan" class="hidden">
+        <span class="w-10 h-1 rounded-full bg-white/30"></span>
+        <i id="sheetChevron" data-lucide="chevron-up" class="w-4 h-4 text-white/60 absolute right-0"></i>
+      </button>
+
+      <div id="sheetStatusRow" class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center gap-2 text-[11px]">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-300 pulse-soft"></span>
+          <span id="statusOnlineText" class="font-semibold">Online</span>
+          <span class="text-white/30">|</span>
+          <span id="officeClock" class="font-semibold">06:49 WIB</span>
+        </div>
+        <span id="officeDate" class="text-[10px] text-sky-200 font-medium">Sabtu, 12 Des 2026</span>
+      </div>
+
+      <div id="topTaskSection" class="space-y-2">
+        <div id="sheetStepRow" class="flex items-center justify-between gap-2 bg-slate-950/60 rounded-xl px-2.5 py-1.5 mb-1.5">
+          <span id="wfStepText" class="text-[10px] font-semibold text-sky-100 truncate">Standby · Siap Menerima Perintah</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-quick="proyek" class="quick-cmd-btn px-2 py-0.5 rounded-full bg-white/15 text-white text-[10px] font-bold border border-white/25">Simulasi</button>
+            <button type="button" id="nextStepBtn" class="px-2 py-0.5 rounded-full bg-[#1a73e8] text-white text-[10px] font-bold">Lanjut</button>
+          </div>
+        </div>
+
+        <div id="bubbleWebhookControlBar" class="flex items-center justify-between gap-1 bg-slate-950/85 border border-slate-700/90 rounded-2xl p-1.5">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="toggleModeFoldBtn" class="hidden"><span id="modeFoldLabel">Mode ▼</span></button>
+            <button type="button" id="toggleChatDrawerBtn" class="inline-flex items-center gap-1.5 min-h-[32px] py-1 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-[10.5px] font-extrabold text-sky-200 border border-white/15 transition cursor-pointer">
+              <span id="lampContainer" class="inline-flex items-center gap-1 pointer-events-none" title="Hijau: Aman | Merah Sedang: Belum dibuka | Merah Berkedip: Pesan baru">
+                <span id="lampGreen" class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+                <span id="lampRed" class="w-2 h-2 rounded-full bg-rose-950 border border-rose-800/60"></span>
+              </span>
+              <span>Gelembung (<span id="chatBubbleCount">0</span>)</span>
+            </button>
+            <span id="folderQuickStrip" class="hidden">A:ON · B:ON · C:OFF</span>
+          </div>
+
+          <div id="modeButtonsFoldArea" class="flex-1 min-w-0">
+            <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-900 p-0.5 border border-slate-700/80 text-[10px] font-extrabold">
+              <button type="button" id="modeChatBtn" class="min-h-[30px] py-1 rounded-lg bg-[#1a73e8] text-white transition truncate cursor-pointer">Obrolan AI</button>
+              <button type="button" id="modeCmdBtn" class="min-h-[30px] py-1 rounded-lg text-slate-300 hover:text-white transition truncate cursor-pointer">Webhook OFF</button>
+            </div>
+          </div>
+
+          <button type="button" id="closeCmdPanelBtn" aria-label="Tutup panel pesan" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-xs font-bold text-slate-300 shrink-0 cursor-pointer">✕</button>
+        </div>
+
+        <!-- Pratinjau Foto Lampiran (Multimodal Gemini) -->
+        <div id="chatImagePreviewBar" class="hidden items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-sky-500/40 text-[10.5px]">
+          <div class="flex items-center gap-2 min-w-0">
+            <img id="chatImageThumb" src="" alt="Lampiran" class="w-8 h-8 rounded-lg object-cover border border-white/20 shrink-0" />
+            <span id="chatImageName" class="text-sky-200 font-semibold truncate">foto-produk.jpg</span>
+          </div>
+          <button type="button" id="chatImageClearBtn" class="px-2 py-0.5 rounded-md bg-rose-600/80 hover:bg-rose-500 text-white font-bold text-[10px] shrink-0">Hapus</button>
+        </div>
+
+        <form id="commandForm" class="flex items-center gap-1.5">
+          <input type="file" id="chatImageInput" accept="image/*" class="hidden" />
+          <button type="button" id="chatAttachBtn" title="Lampirkan foto produk untuk dianalisis AI" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center justify-center text-sky-300 shrink-0 cursor-pointer">
+            <i data-lucide="image-plus" class="w-4 h-4"></i>
+          </button>
+          <input type="text" id="commandInput" placeholder="Obrolan AI / perintah ke staf..." class="flex-1 min-w-0 h-9 px-3 text-xs bg-white text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300 font-medium" />
+          <button type="submit" class="h-9 px-3.5 rounded-xl bg-[#1a73e8] hover:bg-blue-600 active:scale-95 text-white text-xs font-extrabold shrink-0 shadow cursor-pointer">Kirim</button>
+        </form>
+
+        <div id="autoChainBar">
+          <div id="autoChainTop">
+            <select id="autoChainPreset" aria-label="Pilih mode alur otomatis" class="min-w-0 flex-1 h-7 px-2 rounded-lg bg-slate-900 border border-slate-600 text-[10px] font-bold text-indigo-100 focus:outline-none focus:border-indigo-400">
+              <option value="edukasi">Mode: Edukasi &amp; Tips</option>
+              <option value="cerita">Mode: Cerita &amp; Hiburan</option>
+              <option value="produk">Mode: Pengembangan Produk</option>
+              <option value="promosi">Mode: Promosi / Jualan</option>
+            </select>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="stopAutoChainBtn" class="hidden">Hentikan</button>
+              <button type="button" id="startAutoChainBtn">Jalankan</button>
+            </div>
+          </div>
+          <div id="autoChainSteps">
+            <span class="chain-pill" data-chain-step="0">1. Riset</span>
+            <span class="chain-pill" data-chain-step="1">2. Naskah</span>
+            <span class="chain-pill" data-chain-step="2">3. Caption</span>
+            <span class="chain-pill" data-chain-step="3">4. Review</span>
+          </div>
+        </div>
+
+        <div id="chatSummaryControls" class="flex items-center gap-1.5 pt-1">
+          <label for="chatSummaryMode" class="text-[10px] text-slate-300 font-semibold shrink-0">Ringkasan:</label>
+          <select id="chatSummaryMode" class="min-w-0 flex-1 h-8 px-2 rounded-lg bg-slate-800 border border-slate-600 text-[10px] text-white">
+            <option value="none">Tidak disimpan</option>
+            <option value="ask">Tanyakan / tombol simpan</option>
+            <option value="google_auto">Simpan otomatis ke Google</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Konten Pengaturan yang Dipindahkan ke Menu Pengaturan HP -->
+      <div id="sheetMore" class="hidden pt-1">
+        <button type="button" id="toggleQuickActionsFoldBtn" class="hidden">Lipat ▲</button>
+        <div id="quickActionsFoldBody" class="grid grid-cols-4 gap-1 mb-2">
+          <button type="button" data-quick="kirim_data" class="quick-cmd-btn qtile">Laporan</button>
+          <button type="button" data-quick="rapat" class="quick-cmd-btn qtile">Rapat</button>
+          <button type="button" data-quick="qc" class="quick-cmd-btn qtile">Kualitas</button>
+          <button type="button" data-quick="istirahat" class="quick-cmd-btn qtile">Duduk</button>
+        </div>
+        <button type="button" id="toggleCategoriesFoldBtn" class="hidden">Lipat ▲</button>
+        <div id="categoriesFoldBody">
+          <div id="stab-cam" class="stab-pane mb-2 space-y-2">
+            <div class="flex items-center gap-1 bg-white/10 rounded-xl p-1 text-[10px] font-semibold">
+              <button type="button" data-cam="normal" class="cam-btn flex-1 py-1 rounded-lg bg-[#1a73e8] text-white transition">Utama</button>
+              <button type="button" data-cam="far" class="cam-btn flex-1 py-1 rounded-lg text-slate-200 transition">Jauh</button>
+              <button type="button" data-cam="manager" class="cam-btn flex-1 py-1 rounded-lg text-slate-200 transition">Manager</button>
+              <span class="w-px h-4 bg-white/20 mx-0.5"></span>
+              <button type="button" id="zoomOutBtn" class="cam-ico" title="Perkecil">-</button>
+              <button type="button" id="zoomInBtn" class="cam-ico" title="Perbesar">+</button>
+              <button type="button" id="resetCamBtn" class="cam-ico" title="Reset">↺</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 text-[11px]">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-200">Gembok Kamera</div>
+                <div id="camLockHint" class="text-[10px] text-slate-400">Kunci setelan kamera agar kembali otomatis setelah Sorot ditutup</div>
+              </div>
+              <button type="button" id="camLockBtn" aria-pressed="false" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[10px] font-extrabold shrink-0 transition">🔓 Terbuka</button>
+            </div>
+            <div class="bg-white/5 border border-white/10 rounded-xl p-2.5 space-y-2 text-[11px]">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-200">Titik Fokus Kanvas (Manual)</span>
+                <button type="button" id="resetFocusTargetBtn" class="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[10px] font-bold text-sky-300">Reset Fokus</button>
+              </div>
+              <label class="flex items-center gap-2">
+                <span class="w-24 text-slate-300 shrink-0">Kiri–Kanan (X)</span>
+                <input type="range" id="camFocusX" min="-11" max="3" step="0.1" value="-5.15" class="flex-1 accent-sky-400" />
+                <span id="camFocusXVal" class="w-10 text-right font-mono text-[10px] text-sky-300">-5.2</span>
+              </label>
+              <label class="flex items-center gap-2">
+                <span class="w-24 text-slate-300 shrink-0">Tinggi (Y)</span>
+                <input type="range" id="camFocusY" min="0" max="4" step="0.1" value="0.72" class="flex-1 accent-sky-400" />
+                <span id="camFocusYVal" class="w-10 text-right font-mono text-[10px] text-sky-300">0.7</span>
+              </label>
+              <label class="flex items-center gap-2">
+                <span class="w-24 text-slate-300 shrink-0">Depan–Blk (Z)</span>
+                <input type="range" id="camFocusZ" min="-6" max="7" step="0.1" value="0.35" class="flex-1 accent-sky-400" />
+                <span id="camFocusZVal" class="w-10 text-right font-mono text-[10px] text-sky-300">0.4</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="stab-sim" class="stab-pane mb-2 space-y-2">
+            <div>
+              <div class="text-[9.5px] font-bold uppercase tracking-wider text-sky-300 mb-1">Siklus Suasana · Siang → Sore → Pagi → Malam</div>
+              <div class="grid grid-cols-4 gap-1">
+                <button type="button" id="themeCycleBtn" class="qtile text-amber-300 col-span-4"><span id="themeLabel">Siang</span></button>
+              </div>
+            </div>
+            <div>
+              <div class="text-[9.5px] font-bold uppercase tracking-wider text-sky-300 mb-1">Siklus Simulasi · Jeda &amp; Kecepatan</div>
+              <div class="grid grid-cols-4 gap-1">
+                <button type="button" id="pauseBtn" class="qtile col-span-2">Jeda</button>
+                <button type="button" id="speedBtn" class="qtile col-span-2 text-sky-300">1x</button>
+              </div>
+            </div>
+            <div>
+              <div class="text-[9.5px] font-bold uppercase tracking-wider text-sky-300 mb-1">Siklus Suara · ON / OFF</div>
+              <div class="grid grid-cols-4 gap-1">
+                <button type="button" id="soundToggleBtn" class="qtile col-span-4 text-slate-300">Suara OFF</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="stab-api" class="hidden">
+            <button type="button" data-panel="workspace" class="nav-icon-btn">Staf</button>
+            <button type="button" data-panel="analytics" class="nav-icon-btn">Analitik</button>
+            <button type="button" data-panel="projects" class="nav-icon-btn">Riwayat</button>
+            <button type="button" data-panel="settings" class="nav-icon-btn">Tampilan</button>
+            <button type="button" id="openAgentUrlSettings">Admin Staf</button>
+          </div>
+
+          <div id="stab-rec" class="stab-pane mb-2">
+            <div class="grid grid-cols-4 gap-1">
+              <button type="button" id="cleanModeBtn" class="qtile text-sky-300">Bersih</button>
+              <button type="button" id="winCompactBtn" class="qtile">Kecil</button>
+              <button type="button" id="winMaxBtn" class="qtile">Penuh</button>
+              <button type="button" id="glbModalBtn" class="qtile text-emerald-300">Model 3D</button>
+              <button type="button" id="recordScreenBtn" class="qtile col-span-2"><span id="recScreenLamp" class="rec-lamp"></span><span id="recScreenText">Rekam Layar</span></button>
+              <button type="button" id="recordCanvasBtn" class="qtile col-span-2"><span id="recCanvasLamp" class="rec-lamp"></span><span id="recCanvasText">Rekam Kanvas</span></button>
+            </div>
+          </div>
+        </div>
+        <span id="footerStatusText" class="hidden">Sistem Siap</span>
+      </div>
+    </section>
+
+    <div id="infoDrawer" class="ui-chrome hidden fixed bg-white/95 backdrop-blur-xl text-slate-900 border-2 border-[#1a73e8] shadow-2xl overflow-hidden">
+      <div class="px-4 py-2.5 bg-[#1a73e8] text-white flex items-center justify-between shrink-0">
+        <h2 id="drawerTitle" class="text-xs font-bold uppercase tracking-wider">Ruang Kerja</h2>
+        <button type="button" id="closeDrawerBtn" class="text-white/80 hover:text-white p-0.5">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="drawerBody" class="p-3.5 text-xs space-y-2.5"></div>
+    </div>
+
+    <div id="toastBox" class="ui-chrome hidden fixed top-3 left-1/2 -translate-x-1/2 max-w-[90vw] text-center z-50 bg-slate-900/95 text-white text-xs px-3.5 py-2 rounded-xl border border-sky-400/50 shadow-xl"></div>
+  </div>
+
+  <!-- Modal Model GLB -->
+  <div id="glbModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden text-slate-100 flex flex-col max-h-[85vh]">
+      <div class="px-5 py-3.5 bg-slate-800/80 border-b border-slate-700 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-white">Muat Model Karakter 3D (.GLB / .GLTF)</h2>
+          <p class="text-[11px] text-slate-400">Unggah file .glb lokal atau tempel URL .glb untuk tiap staf (otomatis memutar klip animasi bawaan).</p>
+        </div>
+        <button type="button" id="closeGlbModalBtn" class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-sm">✕</button>
+      </div>
+      <div id="glbListBody" class="p-4 overflow-y-auto space-y-2.5 text-xs"></div>
+      <div class="px-5 py-3 bg-slate-800/60 border-t border-slate-700 flex items-center justify-between text-[11px] text-slate-400">
+        <span>Tinggi model otomatis disesuaikan (~1.62m).</span>
+        <button type="button" id="closeGlbModalFooterBtn" class="px-4 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FRAME DOCK PC: satu container untuk 4 tombol navigasi + 8 kartu staf (di HP: display:contents, tampilan tidak berubah) -->
+  <div id="pcDockFrame">
+  <nav id="phoneDock" class="ui-chrome" aria-label="Menu utama">
+    <button type="button" data-dk="cmd" aria-label="Pesan AI &amp; Webhook"><span class="sq"><i data-lucide="message-square"></i></span><span id="cmdDockBadge" class="hidden"></span></button>
+    <button type="button" data-dk="staff" aria-label="Staf"><span class="sq"><i data-lucide="users"></i></span></button>
+    <button type="button" data-dk="hist" aria-label="Riwayat"><span class="sq"><i data-lucide="bar-chart-2"></i></span></button>
+    <button type="button" data-dk="set" aria-label="Setelan"><span class="sq"><i data-lucide="settings"></i></span></button>
+  </nav>
+    <div class="pc-dock-sep" aria-hidden="true"></div>
+  <section id="pcStaffDock" aria-label="Kontrol cepat delapan staf" class="ui-chrome" style="display:none">
+    <div class="pc-staff-list" id="pcStaffList"></div>
+    <input type="file" id="pcStaffPhotoInput" accept="image/*" hidden />
+  </section>
+  </div>
+
+  <div id="phoneSettings" role="region" aria-label="Pengaturan Cepat">
+    <div class="ps-sticky-head">
+      <h1 class="ps-title">
+        <button type="button" id="psBack" aria-label="Tutup Pengaturan" style="color:#fff;display:grid;place-items:center;padding:4px;border-radius:8px;background:rgba(255,255,255,.08)">
+          <i data-lucide="chevron-down" class="w-5 h-5"></i>
+        </button>
+        Pengaturan
+      </h1>
+      <button type="button" id="psFoldAllBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-300">Lipat Semua</button>
+    </div>
+
+    <label class="ps-search"><i data-lucide="search"></i><input id="psSearch" type="search" placeholder="Cari opsi pengaturan..."></label>
+
+    <div class="ps-card ps-profile">
+      <div class="ps-item">
+        <button type="button" class="ps-row" id="psProfileRow" data-acc="accProfile" style="padding:9px 12px">
+          <span id="hdrAvatarBox" class="cecep-avatar">C</span>
+          <span><span id="hdrProfileName">Cecep</span><small id="hdrProfileRole" style="display:block;color:#94a3b8;font-size:11px">Manager Utama</small></span>
+          <span class="arr" style="margin-left:auto">›</span>
+        </button>
+        <div class="ps-acc" id="accProfile"></div>
+      </div>
+    </div>
+
+    <div class="ps-grp">Kantor 3D</div>
+    <div class="ps-card">
+      <div class="ps-item"><button type="button" class="ps-row" data-acc="accCam"><span class="ic"><i data-lucide="camera"></i></span><span>Kamera</span><span class="arr">›</span></button><div class="ps-acc" id="accCam"></div></div>
+      <div class="ps-item"><button type="button" class="ps-row" data-acc="accSim"><span class="ic"><i data-lucide="play"></i></span><span>Suasana, Kecepatan &amp; Suara</span><span class="arr">›</span></button><div class="ps-acc" id="accSim"></div></div>
+      <div class="ps-item"><button type="button" class="ps-row" data-acc="accRec"><span class="ic"><i data-lucide="monitor"></i></span><span>Layar &amp; Rekam Video</span><span class="arr">›</span></button><div class="ps-acc" id="accRec"></div></div>
+      <div class="ps-item"><button type="button" class="ps-row" data-acc="accQuick"><span class="ic"><i data-lucide="zap"></i></span><span>Aksi Cepat</span><span class="arr">›</span></button><div class="ps-acc" id="accQuick"></div></div>
+      <div class="ps-item"><button type="button" class="ps-row" data-act="room3d"><span class="ic"><i data-lucide="building-2"></i></span><span>Tampilan Ruang 3D</span><span class="arr">›</span></button></div>
+    </div>
+
+    <div class="ps-grp">Staf &amp; Operasi</div>
+    <div class="ps-card">
+      <div class="ps-item"><button type="button" class="ps-row" data-acc="accStatus"><span class="ic"><i data-lucide="compass"></i></span><span>Status Sistem &amp; Langkah</span><span class="arr">›</span></button><div class="ps-acc" id="accStatus"></div></div>
+      <div class="ps-item">
+        <button type="button" class="ps-row" data-acc="accGoogle"><span class="ic"><i data-lucide="link"></i></span><span>URL Google (Simpan Ringkasan)</span><span class="arr">›</span></button>
+        <div class="ps-acc" id="accGoogle">
+          <div id="chatSummaryWebhookEditor" class="rounded-xl border border-slate-700 bg-slate-950/90 p-2 space-y-1.5">
+            <label for="chatSummaryWebhookUrl" class="block text-[10px] font-bold text-sky-200">URL Webhook Google Docs / Make / Apps Script</label>
+            <input type="url" id="chatSummaryWebhookUrl" placeholder="https://hook... atau URL Apps Script" class="w-full h-8 px-2 rounded-lg bg-white text-slate-900 text-[10px] focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            <div class="flex justify-end gap-1.5">
+              <button type="button" id="chatSummaryWebhookCancel" class="px-2.5 py-1 rounded-lg bg-slate-700 text-[10px] font-bold">Batal</button>
+              <button type="button" id="chatSummaryWebhookSave" class="px-2.5 py-1 rounded-lg bg-[#1a73e8] text-[10px] font-bold text-white">Simpan URL</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ps-item"><button type="button" class="ps-row" data-act="agents"><span class="ic"><i data-lucide="users"></i></span><span>Admin Staf &amp; URL</span><span class="arr">›</span></button></div>
+      <div class="ps-item"><button type="button" class="ps-row" data-act="history"><span class="ic"><i data-lucide="history"></i></span><span>Riwayat &amp; Log</span><span class="arr">›</span></button></div>
+      <div class="ps-item"><button type="button" class="ps-row" data-act="analytics"><span class="ic"><i data-lucide="trending-up"></i></span><span>Analitik &amp; Kuota</span><span class="arr">›</span></button></div>
+      <div class="ps-item ps-photo-item"><button type="button" class="ps-row" data-acc="accFoto"><span class="ic"><i data-lucide="image"></i></span><span>Foto Profil Staf</span><span class="arr">›</span></button><div class="ps-acc" id="accFoto"><div id="psStaffPhotoCard"></div></div></div>
+    </div>
+
+    <div class="ps-grp">Tampilan</div>
+    <div class="ps-card">
+      <div class="ps-item">
+        <button type="button" class="ps-row" data-acc="accColor"><span class="ic"><i data-lucide="palette"></i></span><span>Warna Aksen</span><span class="arr">›</span></button>
+        <div class="ps-acc" id="accColor">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+            <button type="button" data-th="rainbow" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/10">Pelangi Ponsel</button>
+            <button type="button" data-th="corp" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/10">Biru Korporat</button>
+            <button type="button" data-th="mono" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/10">Monokrom Gelap</button>
+            <label class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/10 cursor-pointer">Kustom <input id="psColor" type="color" value="#4f46e5" style="vertical-align:middle;width:20px;height:20px;border:0;background:none"></label>
+            <button type="button" data-th="reset" class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-600/80">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="ps-item"><button type="button" class="ps-row" data-act="glb"><span class="ic"><i data-lucide="box"></i></span><span>Model 3D</span><span class="arr">›</span></button></div>
+      <div class="ps-item"><button type="button" class="ps-row" data-act="clean"><span class="ic"><i data-lucide="sparkles"></i></span><span>Mode Bersih</span><span class="arr">›</span></button></div>
+    </div>
+
+    <div class="ps-grp">Keamanan</div>
+    <div class="ps-card">
+      <div class="ps-item"><div class="ps-row"><span class="ic"><i data-lucide="lock"></i></span><span>Lisensi</span><span class="val" id="psLic">—</span></div></div>
+      <div class="ps-item"><button type="button" class="ps-row" data-act="lic-reset"><span class="ic"><i data-lucide="shield-off"></i></span><span>Cabut lisensi di perangkat ini</span><span class="arr">›</span></button></div>
+    </div>
+  </div>
+
+  <div id="licenseGate">
+    <div class="box">
+      <div style="display:grid;place-items:center;margin-bottom:8px;color:#818cf8"><i data-lucide="lock" class="w-10 h-10"></i></div>
+      <h2 style="font-weight:800;font-size:18px;margin:8px 0;color:#fff">Ai Agent - Cecep</h2>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:14px">Masukkan kode lisensi untuk membuka aplikasi.</p>
+      <input id="licInput" type="text" autocomplete="off" spellcheck="false" placeholder="Kode lisensi" style="width:100%;padding:12px;border-radius:12px;background:#fff;color:#0f172a;text-align:center;font-weight:700;font-size:13px">
+      <p id="licErr" style="color:#fb7185;font-size:12px;min-height:18px;margin:8px 0"></p>
+      <button type="button" id="licBtn" style="width:100%;padding:12px;border-radius:12px;background:#4f46e5;color:#fff;font-weight:800;cursor:pointer">Buka Kunci</button>
+      <button type="button" id="licClearCacheBtn" style="margin-top:10px;background:none;border:0;color:#94a3b8;font-size:11px;text-decoration:underline;cursor:pointer">Bersihkan Cache Lisensi</button>
+    </div>
+  </div>
+
+
+  <!-- ===== SKRIP APLIKASI (urutan WAJIB dipertahankan; semua berbagi scope global) ===== -->
+  <script src="js/01-webgl-check.js"></script>
+  <script src="js/02-core-helpers.js"></script>
+  <script src="js/03-lamp-status.js"></script>
+  <script src="js/04-config-profile.js"></script>
+  <script src="js/05-audio.js"></script>
+  <script src="js/06-staff-data.js"></script>
+  <script src="js/07-agent-engine.js"></script>
+  <script src="js/08-command-history.js"></script>
+  <script src="js/09-admin-menu.js"></script>
+  <script src="js/10-ai-provider-webhook.js"></script>
+  <script src="js/11-chat-summary.js"></script>
+  <script src="js/12a-scene-props.js"></script>
+  <script src="js/12b-scene-staff.js"></script>
+  <script src="js/12c-scene-camera.js"></script>
+  <script src="js/13-agent-movement.js"></script>
+  <script src="js/14-quick-actions.js"></script>
+  <script src="js/15-animation-sheet.js"></script>
+  <script src="js/16-glb-loader.js"></script>
+  <script src="js/17-start.js"></script>
+  <script src="js/18-dock-license-theme.js"></script>
+  <script src="js/19-workflow-chain.js"></script>
+</body>
+</html>
