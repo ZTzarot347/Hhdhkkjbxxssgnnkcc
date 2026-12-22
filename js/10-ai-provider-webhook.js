@@ -300,8 +300,8 @@
       });
     }
 
-    const AI_MAX_OUT_TOKENS = 550;
-    const AI_MAX_OUT_SOCIAL = 1500;
+    const AI_MAX_OUT_TOKENS = 2048;
+    const AI_MAX_OUT_SOCIAL = 3000;
     const AI_LENGTH_RULE = '[ATURAN PANJANG] Jawab ringkas, maksimal 100 kata, tanpa basa-basi pembuka/penutup, kecuali pengguna meminta jawaban panjang atau tabel.';
 
     async function callConfiguredAI(promptText, systemInstruction = '', owner = '', opts = {}) {

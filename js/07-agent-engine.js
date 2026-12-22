@@ -24,7 +24,7 @@
     }
 
     const AGENT_SKILLS_L1 = [
-      { id: "ainun-sosmed", staffCode: "SOS", agent: "Ainun (Social Media)", keywords: ["facebook", "fb", "post", "posting", "caption", "hashtag", "konten"], description: "Membuat caption, hashtag, dan draf postingan Facebook Page." },
+      { id: "ainun-sosmed", staffCode: "SOS", agent: "Ainun (Social Media)", keywords: ["facebook", "fb", "post", "posting", "postingan", "caption", "hashtag", "konten"], description: "Membuat caption, hashtag, dan draf postingan Facebook Page." },
       { id: "siti-penulis", staffCode: "TLS", agent: "Siti (Penulis & Sheets)", keywords: ["ide:", "ide konten", "cari ide", "tulis", "naskah", "artikel", "sheets", "catat"], description: "Merancang ide konten, menulis naskah, dan menyiapkan data untuk Google Sheets." },
       { id: "riset-pasar", staffCode: "ANL", agent: "Riset & Ide Jualan", keywords: ["riset", "harga", "kompetitor", "tren", "produk digital", "jualan"], description: "Menganalisis tren pasar, perbandingan harga, dan peluang produk." },
       { id: "qc-editor", staffCode: "ANL", agent: "Quality Control & Editor", keywords: ["qc", "audit", "cek", "perbaiki", "edit", "standar cecep"], description: "Memeriksa kualitas teks, fakta, dan kesesuaian format standar." },
@@ -186,12 +186,29 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
       return finalSystemPrompt;
     }
 
+
+    /* Pencocokan keyword: kata utuh, keyword terpanjang menang; keyword berakhiran ":" (mis. "ide:") diprioritaskan */
+    function matchSkillByKeyword(text) {
+      const t = String(text || '').toLowerCase();
+      const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      let best = null; let bestScore = 0;
+      AGENT_SKILLS_L1.forEach((skill) => {
+        skill.keywords.forEach((kw) => {
+          const re = new RegExp('(^|[^\\p{L}\\p{N}])' + esc(kw) + '($|[^\\p{L}\\p{N}])', 'u');
+          if (!re.test(t)) return;
+          const score = kw.length + (kw.endsWith(':') ? 100 : 0);
+          if (score > bestScore) { best = skill; bestScore = score; }
+        });
+      });
+      return best;
+    }
+
     function buildProgressivePrompt(userPrompt, appConfig = {}) {
       const masterSwitch = appConfig.apiMasterSwitch !== undefined ? Boolean(appConfig.apiMasterSwitch) : Boolean(runtimeConfig.powerOn);
       if (!masterSwitch) return { blocked: true, reason: 'Master API Kill-Switch sedang NONAKTIF.' };
 
       const text = (userPrompt || '').toLowerCase().trim();
-      let matchedSkill = AGENT_SKILLS_L1.find(skill => skill.keywords.some(kw => text.includes(kw)));
+      let matchedSkill = matchSkillByKeyword(text);
       let routingMode = 'KEYWORD_DIRECT (0 Token Router)';
 
       if (!matchedSkill) {
@@ -270,7 +287,7 @@ Aturan: Jangan langsung mengirim ke webhook. Draf hanya pratinjau untuk persetuj
             systemInstruction: { parts: [{ text: `Kamu adalah Admin AI Koordinator. Pilih panggil tool delegate_to_staff jika perintah cocok ke salah satu staf berikut, atau jawab langsung secara singkat jika hanya obrolan umum/pertanyaan bebas.\nDaftar Staf Aktif:\n${skillMenu}` }] },
             contents: [...historyContents, { role: 'user', parts: userParts }],
             tools,
-            generationConfig: { maxOutputTokens: 500 }
+            generationConfig: { maxOutputTokens: 2048 }
           }),
           signal: controller.signal
         });

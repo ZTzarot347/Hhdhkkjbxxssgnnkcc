@@ -3,7 +3,7 @@
        1. KONFIGURASI PROFIL, PENYEDIA AI, PAPAN LAYAR & SKALA
        ========================================================================= */
     const PROFILE_PREF_KEY = 'ai_agent_cecep_profile_v4';
-    const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+    const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
     const DEFAULT_PROVIDER_MODELS = {
       gemini: DEFAULT_GEMINI_MODEL,
       claude: 'claude-sonnet-4-6',
@@ -57,7 +57,7 @@
       runtimeConfig.aiApiKey = '';
     }
 
-    // Migrasi otomatis dari model lama yang sudah deprecated ke Gemini 3.8 Flash
+    // Migrasi otomatis dari model lama yang sudah deprecated ke Gemini 3.5 Flash Lite
     if (runtimeConfig.aiModel === 'gemini-3.5-flash') {
       runtimeConfig.aiModel = DEFAULT_GEMINI_MODEL;
     }
