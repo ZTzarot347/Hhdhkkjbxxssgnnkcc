@@ -432,6 +432,27 @@
           <button type="submit" class="h-9 px-3.5 rounded-xl bg-[#1a73e8] hover:bg-blue-600 active:scale-95 text-white text-xs font-extrabold shrink-0 shadow cursor-pointer">Kirim</button>
         </form>
 
+        <div id="autoChainBar">
+          <div id="autoChainTop">
+            <select id="autoChainPreset" aria-label="Pilih mode alur otomatis" class="min-w-0 flex-1 h-7 px-2 rounded-lg bg-slate-900 border border-slate-600 text-[10px] font-bold text-indigo-100 focus:outline-none focus:border-indigo-400">
+              <option value="edukasi">Mode: Edukasi &amp; Tips</option>
+              <option value="cerita">Mode: Cerita &amp; Hiburan</option>
+              <option value="produk">Mode: Pengembangan Produk</option>
+              <option value="promosi">Mode: Promosi / Jualan</option>
+            </select>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="stopAutoChainBtn" class="hidden">Hentikan</button>
+              <button type="button" id="startAutoChainBtn">Jalankan</button>
+            </div>
+          </div>
+          <div id="autoChainSteps">
+            <span class="chain-pill" data-chain-step="0">1. Riset</span>
+            <span class="chain-pill" data-chain-step="1">2. Naskah</span>
+            <span class="chain-pill" data-chain-step="2">3. Caption</span>
+            <span class="chain-pill" data-chain-step="3">4. Review</span>
+          </div>
+        </div>
+
         <div id="chatSummaryControls" class="flex items-center gap-1.5 pt-1">
           <label for="chatSummaryMode" class="text-[10px] text-slate-300 font-semibold shrink-0">Ringkasan:</label>
           <select id="chatSummaryMode" class="min-w-0 flex-1 h-8 px-2 rounded-lg bg-slate-800 border border-slate-600 text-[10px] text-white">
@@ -698,5 +719,6 @@
   <script src="js/16-glb-loader.js"></script>
   <script src="js/17-start.js"></script>
   <script src="js/18-dock-license-theme.js"></script>
+  <script src="js/19-workflow-chain.js"></script>
 </body>
 </html>
