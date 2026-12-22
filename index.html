@@ -7,7 +7,7 @@
   <meta name="description" content="AI Agent - Cecep v2.0: Kantor virtual 3D interaktif dengan 8 staf AI, Gemini Agent Engine v2.0 (Memory, Tool Calling, Multimodal), dan otomatisasi webhook." />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <meta name="theme-color" content="#312e81" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="AI Agent" />
@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="css/05-settings-components.css" />
   <link rel="stylesheet" href="css/06-desktop-office.css" />
   <link rel="stylesheet" href="css/07-pc-dock-frame.css" />
+  <link rel="stylesheet" href="css/08-ui-polish.css" />
 </head>
 <body class="h-screen w-screen flex items-center justify-center bg-slate-950 select-none">
 
@@ -125,14 +126,14 @@
             <div>
               <label for="aiModelInput" class="block text-slate-300 font-semibold mb-1">Nama Model Gemini / AI</label>
               <select id="aiModelPreset" class="w-full mb-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white font-semibold focus:outline-none focus:border-sky-400">
-                <option value="">Otomatis (Gemini 3.8 Flash)</option>
+                <option value="">Otomatis (Gemini 3.5 Flash Lite)</option>
                 <option value="gemini-3.8-flash">Gemini 3.8 Flash (Cepat &amp; Agentik)</option>
                 <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Cerdas &amp; Stabil)</option>
                 <option value="gemini-4-neon">Gemini 4 Neon (Analisis Kompleks)</option>
-                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (Hemat Token)</option>
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (Hemat Token, default)</option>
                 <option value="__custom">Nama lain (ketik di bawah)</option>
               </select>
-              <input type="text" id="aiModelInput" placeholder="gemini-3.8-flash" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+              <input type="text" id="aiModelInput" placeholder="gemini-3.5-flash-lite" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
             </div>
           </div>
           <div>
